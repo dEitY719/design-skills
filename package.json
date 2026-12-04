@@ -1,0 +1,13 @@
+{
+  "name": "design-skills",
+  "version": "0.1.0",
+  "private": true,
+  "description": "디자인 에이전트 스킬 포크 카탈로그와 멀티 하네스 일괄 설치 도구",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test 'test/*.test.mjs'"
+  }
+}
