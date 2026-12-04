@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { entry, sandbox, skillRepo } from './helpers.mjs';
+import { sameTree, verifySkill } from '../scripts/lib.mjs';
+import { entry, sandbox, skillMd, skillRepo, tmp } from './helpers.mjs';
 
 const dirsFor = (base, skill) => ['.claude', '.agents', '.hermes'].map((d) => join(base, d, 'skills', skill));
 
@@ -128,4 +129,66 @@ test('check verifies SKILL.md name and LICENSE at the pinned SHA', () => {
   assert.equal(r.code, 1, r.out);
   assert.match(r.out, /OK    one/);
   assert.match(r.out, /FAIL  two: SKILL.md name 불일치/);
+});
+
+test('post-install content mismatch fails the item', () => {
+  const s = sandbox([skillRepo('one', 'one-skill')]);
+  s.env.FAKE_SKILLS_CORRUPT = '1';
+  const r = s.run('catalog.mjs', 'install', `TARGET_DIR=${s.project}`, 'AGENTS=codex');
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /FAIL  one: 설치 결과가 고정 SHA 내용과 다릅니다/);
+});
+
+test('SCOPE=global honours CLAUDE_CONFIG_DIR and HERMES_HOME', () => {
+  const s = sandbox([skillRepo('one', 'one-skill')]);
+  Object.assign(s.env, { CLAUDE_CONFIG_DIR: tmp('ds-claude-'), HERMES_HOME: tmp('ds-hermes-') });
+  const r = s.run('catalog.mjs', 'install', 'SCOPE=global');
+  assert.equal(r.code, 0, r.out);
+  for (const d of [s.env.CLAUDE_CONFIG_DIR, s.env.HERMES_HOME, join(s.home, '.agents')]) assert.ok(existsSync(join(d, 'skills', 'one-skill', 'SKILL.md')), d);
+  assert.ok(!existsSync(join(s.home, '.claude')) && !existsSync(join(s.home, '.hermes')));
+  assert.match(s.run('catalog.mjs', 'install', 'SCOPE=global').out, /이미 설치됨/);
+});
+
+function linkedSkill() {
+  const root = tmp();
+  const dir = join(root, 'skills', 's');
+  mkdirSync(join(dir, 'ref'), { recursive: true });
+  writeFileSync(join(dir, 'SKILL.md'), skillMd('s'));
+  writeFileSync(join(dir, 'ref', 'a.md'), 'a');
+  writeFileSync(join(root, 'LICENSE'), 'MIT');
+  return { root, dir, e: entry({ skill: 's', path: 'skills/s' }) };
+}
+
+test('verifySkill rejects symlinks that are broken or leave the skill directory; inside links pass', () => {
+  const ok = linkedSkill();
+  symlinkSync('ref/a.md', join(ok.dir, 'alias.md'));
+  symlinkSync('..', join(ok.dir, 'ref', 'loop'));
+  assert.equal(verifySkill(ok.root, ok.e), ok.dir);
+  for (const [name, to, want] of [['out.md', '/etc/hostname', /밖을 가리키는 symlink/], ['up', '../..', /밖을 가리키는 symlink/], ['gone.md', 'nope', /깨진 symlink/]]) {
+    const t = linkedSkill();
+    symlinkSync(to, join(t.dir, name));
+    assert.throws(() => verifySkill(t.root, t.e), want, name);
+  }
+  const outside = linkedSkill();
+  const elsewhere = tmp();
+  writeFileSync(join(elsewhere, 'SKILL.md'), skillMd('s'));
+  symlinkSync(elsewhere, join(outside.root, 'skills', 'x'));
+  assert.throws(() => verifySkill(outside.root, { ...outside.e, path: 'skills/x' }), /checkout 밖/);
+});
+
+test('sameTree mirrors the CLI copy: follows inside links, skips cycles and CLI-excluded names, no crash on dangling links', () => {
+  const src = linkedSkill();
+  symlinkSync('ref/a.md', join(src.dir, 'alias.md'));
+  symlinkSync('..', join(src.dir, 'ref', 'loop'));
+  writeFileSync(join(src.dir, 'metadata.json'), '{}');
+  mkdirSync(join(src.dir, '__pycache__'));
+  writeFileSync(join(src.dir, '__pycache__', 'x.pyc'), 'x');
+  const dst = tmp();
+  mkdirSync(join(dst, 'ref'));
+  writeFileSync(join(dst, 'SKILL.md'), skillMd('s'));
+  writeFileSync(join(dst, 'ref', 'a.md'), 'a');
+  writeFileSync(join(dst, 'alias.md'), 'a');
+  assert.ok(sameTree(src.dir, dst));
+  symlinkSync('/nonexistent', join(dst, 'dangling'));
+  assert.equal(sameTree(src.dir, dst), false);
 });

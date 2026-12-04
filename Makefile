@@ -3,7 +3,13 @@ NODE ?= node
 AGENTS ?= claude-code codex opencode hermes-agent
 SCOPE ?= project
 
-INSTALL_ARGS = TARGET_DIR="$(TARGET_DIR)" AGENTS="$(AGENTS)" SCOPE="$(SCOPE)" SKILL="$(SKILL)" DRY_RUN="$(DRY_RUN)"
+# q = one KEY='value' shell word from the raw (unexpanded) variable text: no make or shell
+# expansion of $, backticks or quotes inside user-supplied values.
+q = $(1)='$(subst ','\'',$(value $(1)))'
+# APPLY (and DRY_RUN for add) count only when typed on the make command line, never from the environment.
+cmdline = $(if $(filter command line,$(origin $(1))),$(call q,$(1)),$(1)=)
+
+INSTALL_ARGS = $(call q,TARGET_DIR) $(call q,AGENTS) $(call q,SCOPE) $(call q,SKILL) $(call q,DRY_RUN)
 
 .PHONY: help list install install-one check check-offline add test
 
@@ -28,6 +34,7 @@ design-skills — 디자인 스킬 fork 카탈로그 (skills.json) 와 멀티 �
   SKILL       install-one: 매니페스트 id / add: 정확한 skill name
   DRY_RUN=1   대상 경로, fork/SHA/skill, 에이전트, 실행할 명령만 표시 (변경 없음)
   REPO, APPLY=1, ID  make add 용 (ID: id 충돌 시 다른 id 지정)
+              APPLY=1 (add 의 DRY_RUN 도) 은 make 명령줄에 줄 때만 유효 (환경 변수는 무시)
 
 예: 미리보기 -> 선택 -> 적용 -> 검토 -> 설치
   make add REPO=https://github.com/OWNER/xxx-design.git
@@ -60,7 +67,7 @@ check-offline:
 	@$(NODE) scripts/catalog.mjs check --offline
 
 add:
-	@$(NODE) scripts/add.mjs REPO="$(REPO)" SKILL="$(SKILL)" APPLY="$(APPLY)" ID="$(ID)"
+	@$(NODE) scripts/add.mjs $(call q,REPO) $(call q,SKILL) $(call cmdline,APPLY) $(call cmdline,DRY_RUN) $(call q,ID)
 
 test:
 	@npm test

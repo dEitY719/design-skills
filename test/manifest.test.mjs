@@ -5,11 +5,29 @@ import { join } from 'node:path';
 import { validateManifest } from '../scripts/lib.mjs';
 import { ROOT, entry, sandbox } from './helpers.mjs';
 
-test('repository skills.json is valid with the three approved entries', () => {
+test('repository skills.json is valid; the three initial entries exist and are approved', () => {
   const data = JSON.parse(readFileSync(join(ROOT, 'skills.json'), 'utf8'));
-  assert.deepEqual(validateManifest(data), []);
-  assert.deepEqual(data.skills.map((e) => e.skill), ['design-taste-frontend', 'baseline-ui', 'interface-design']);
-  assert.ok(data.skills.every((e) => e.review.status === 'approved'));
+  delete process.env.DESIGN_SKILLS_ALLOW_FILE_URL; // the real manifest must pass without the test-only file:// allowance
+  try {
+    assert.deepEqual(validateManifest(data), []);
+  } finally {
+    process.env.DESIGN_SKILLS_ALLOW_FILE_URL = '1';
+  }
+  for (const [id, skill] of [['taste', 'design-taste-frontend'], ['baseline-ui', 'baseline-ui'], ['interface-design', 'interface-design']]) {
+    const e = data.skills.find((x) => x.id === id);
+    assert.equal(e?.skill, skill, id);
+    assert.equal(e.review.status, 'approved', id);
+  }
+});
+
+test('file:// URLs need DESIGN_SKILLS_ALLOW_FILE_URL=1', () => {
+  delete process.env.DESIGN_SKILLS_ALLOW_FILE_URL;
+  try {
+    assert.match(validateManifest({ skills: [entry()] }).join(), /fork URL 은 https:\/\/ 여야 합니다: file:/);
+  } finally {
+    process.env.DESIGN_SKILLS_ALLOW_FILE_URL = '1';
+  }
+  assert.deepEqual(validateManifest({ skills: [entry()] }), []);
 });
 
 test('duplicate id is rejected', () => {
@@ -55,7 +73,7 @@ test('check --offline and list on the repository manifest', () => {
   s.env.DESIGN_SKILLS_MANIFEST = join(ROOT, 'skills.json');
   const c = s.run('catalog.mjs', 'check', '--offline');
   assert.equal(c.code, 0, c.out);
-  assert.match(c.out, /3개 항목/);
+  assert.match(c.out, /\d+개 항목/);
   const l = s.run('catalog.mjs', 'list');
   assert.match(l.out, /taste\s+design-taste-frontend\s+approved/);
 });

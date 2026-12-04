@@ -5,6 +5,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { AGENTS, ROOT } from '../scripts/lib.mjs';
 
+// Fixtures use file:// repos; the real manifest only accepts https://.
+process.env.DESIGN_SKILLS_ALLOW_FILE_URL = '1';
+
 export { ROOT };
 const FAKES = join(ROOT, 'test', 'fakes');
 
@@ -84,6 +87,7 @@ export function sandbox(skills = [], ghState = null) {
     DESIGN_SKILLS_GH: `node ${join(FAKES, 'gh.mjs')}`,
     FAKE_SKILLS_LOG: s.cliLog,
     FAKE_GH_STATE: s.ghState,
+    DESIGN_SKILLS_ALLOW_FILE_URL: '1',
   };
   s.run = (script, ...args) => {
     const r = spawnSync('node', [join(ROOT, 'scripts', script), ...args], { env: s.env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
