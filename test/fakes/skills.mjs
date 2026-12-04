@@ -11,8 +11,12 @@ const skill = a[a.indexOf('--skill') + 1];
 const i = a.indexOf('-a') + 1;
 const end = a.findIndex((x, j) => j >= i && x.startsWith('-'));
 const agents = a.slice(i, end < 0 ? undefined : end);
-const base = a.includes('-g') ? homedir() : process.cwd();
+const g = a.includes('-g');
+const base = g ? homedir() : process.cwd();
 for (const agent of agents) {
   const dir = { 'claude-code': '.claude', 'hermes-agent': '.hermes' }[agent] ?? '.agents';
-  cpSync(a[1], join(base, dir, 'skills', skill), { recursive: true });
+  const root = (g && agent === 'claude-code' && process.env.CLAUDE_CONFIG_DIR) || (g && agent === 'hermes-agent' && process.env.HERMES_HOME) || join(base, dir);
+  cpSync(a[1], join(root, 'skills', skill), { recursive: true });
+  // FAKE_SKILLS_CORRUPT=1: write content that differs from the pinned source
+  if (process.env.FAKE_SKILLS_CORRUPT === '1') appendFileSync(join(root, 'skills', skill, 'SKILL.md'), 'tampered\n');
 }

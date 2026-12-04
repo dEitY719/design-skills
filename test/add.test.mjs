@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { entry, makeRepo, sandbox, skillMd } from './helpers.mjs';
+import { ROOT, entry, makeRepo, sandbox, skillMd } from './helpers.mjs';
 
 const UP = 'up/design';
 const REPO = 'REPO=https://github.com/up/design.git';
@@ -200,22 +201,20 @@ test('no SKILL.md: not registered', () => {
 
 test('failure after fork creation keeps the fork, leaves the manifest intact and prints a rerun command', () => {
   const keep = entry({ id: 'keep', skill: 'keep-skill' });
-  const { s, u } = setup(undefined, { skills: [keep] });
-  const st = s.gh();
-  st.forkResult.clone_url = 'file:///nonexistent/fork.git';
-  writeFileSync(s.ghState, JSON.stringify(st));
+  const { s } = setup(undefined, { skills: [keep], state: { compare: 'behind' } });
   const before = s.readManifest();
   const r = s.run('add.mjs', REPO, 'APPLY=1');
   assert.equal(r.code, 1);
   assert.ok(s.gh().forked);
   assert.match(r.out, /fork 는 삭제하지 않았습니다/);
+  assert.match(r.out, /gh repo sync me\/design/);
   assert.match(r.out, /make add REPO=https:\/\/github.com\/up\/design.git SKILL=solo APPLY=1/);
   assert.equal(s.readManifest(), before);
   assert.ok(!s.gh().calls.some((c) => c.includes('delete')));
 
-  // Rerun after the fork is fixed reuses it and registers.
+  // Rerun after the fork is synced reuses it and registers.
   const fixed = s.gh();
-  fixed.repos['me/design'].clone_url = u.url;
+  fixed.compare = 'ahead';
   writeFileSync(s.ghState, JSON.stringify(fixed));
   const again = s.run('add.mjs', REPO, 'APPLY=1');
   assert.equal(again.code, 0, again.out);
@@ -230,4 +229,53 @@ test('fork creation error stops without touching the manifest', () => {
   assert.equal(r.code, 1);
   assert.match(r.out, /fork 생성 실패/);
   assert.equal(s.readManifest(), before);
+});
+
+
+test('stale existing fork (sha not in its branch) stops with a gh repo sync hint', () => {
+  const base = setup();
+  for (const status of ['behind', 'diverged']) {
+    const { s } = setup(undefined, { state: { compare: status, repos: { [UP]: base.u.repo, 'me/design': forkOf(base.u) } } });
+    const r = s.run('add.mjs', REPO, 'APPLY=1');
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, new RegExp(`compare: ${status}`));
+    assert.match(r.out, /gh repo sync me\/design/);
+    assert.equal(JSON.parse(s.readManifest()).skills.length, 0);
+    assert.ok(s.gh().calls.some((c) => c === `api repos/me/design/compare/${base.u.sha}...main`));
+  }
+});
+
+test('every gh call is pinned to github.com even with an inherited GH_HOST', () => {
+  const { s } = setup();
+  s.env.GH_HOST = 'other.example';
+  assert.equal(s.run('add.mjs', REPO, 'APPLY=1').code, 0);
+  const { hosts } = s.gh();
+  assert.ok(hosts.length > 3);
+  assert.ok(hosts.every((h) => h === 'github.com'), hosts.join());
+});
+
+test('preview says APPLY=1 will stop when the same-name repo is not a fork of this upstream', () => {
+  const base = setup();
+  for (const [over, want] of [[{ fork: false, parent: undefined }, 'fork 아님'], [{ parent: { full_name: 'other/design' } }, 'other/design 의 fork']]) {
+    const { s } = setup(undefined, { state: { repos: { [UP]: base.u.repo, 'me/design': forkOf(base.u, over) } } });
+    const r = s.run('add.mjs', REPO);
+    assert.equal(r.code, 0, r.out);
+    assert.ok(r.out.includes(`${want} (APPLY=1 은 중단됩니다)`), r.out);
+    assert.ok(!r.out.includes('APPLY=1 시 생성'));
+  }
+});
+
+test('DRY_RUN=1 with APPLY=1 is refused before any gh call', () => {
+  const { s } = setup();
+  const r = s.run('add.mjs', REPO, 'APPLY=1', 'DRY_RUN=1');
+  assert.equal(r.code, 1);
+  assert.match(r.out, /함께 쓸 수 없습니다/);
+  assert.equal(s.gh().calls?.length ?? 0, 0);
+});
+
+test('make add honours APPLY/DRY_RUN only from the command line and passes values unexpanded', { skip: spawnSync('make', ['--version']).error && 'make not installed' }, () => {
+  const mk = (env, ...args) => spawnSync('make', ['-s', '-n', '-C', ROOT, 'add', ...args], { env: { ...process.env, ...env }, encoding: 'utf8' }).stdout;
+  assert.match(mk({ APPLY: '1', DRY_RUN: '1' }, 'REPO=x'), /APPLY= DRY_RUN= /);
+  assert.match(mk({}, 'REPO=x', 'APPLY=1'), /APPLY='1'/);
+  assert.ok(mk({}, "REPO=a$(shell echo PWN)`id`'q").includes("REPO='a$(shell echo PWN)`id`'\\''q'"));
 });

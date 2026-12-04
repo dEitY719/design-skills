@@ -64,16 +64,20 @@ make install-one TARGET_DIR=/abs/path/to/project SKILL=xxx-design             # 
 ```
 
 - 미리보기: upstream 메타데이터, 기본 브랜치 HEAD SHA, 라이선스, 발견된 `SKILL.md` 이름/경로,
-  예상(또는 기존) fork URL, 기존 등록 여부. clone 은 hook 을 끄고 받기만 하며 저장소 코드나 설치 스크립트를 실행하지 않는다.
+  예상(또는 기존) fork URL, 기존 등록 여부. 같은 이름의 저장소가 이 upstream 의 fork 가 아니면 `APPLY=1` 이 중단된다고 표시한다.
+  clone 은 hook 을 끄고 받기만 하며 저장소 코드나 설치 스크립트를 실행하지 않는다.
 - `APPLY=1` 만 외부 변경을 만든다: upstream 을 parent 로 하는 기존 fork 를 재사용하고, 없으면 `gh repo fork --clone=false` 로 만든다(GitHub 에 남는 부작용).
   같은 이름의 다른 저장소, 다른 upstream 의 fork, 인증/네트워크 오류는 설명하고 중단한다.
+  `APPLY=1` 은 make 명령줄에 직접 줄 때만 유효하다(셸 환경 변수 `APPLY` 는 무시). `DRY_RUN=1` 과 함께 주면 거부한다.
+  fork 의 기본 브랜치가 고정 SHA 를 포함하지 않으면(오래된 fork) 등록하지 않고 `gh repo sync <fork>` 후 재실행을 안내한다.
+  `gh` 호출은 상속된 `GH_HOST` 와 무관하게 항상 github.com 으로 고정된다.
 - 스킬이 여러 개면 비대화형 실행에서 `SKILL=<정확한 이름>` 이 필수다(터미널이면 선택 프롬프트).
 - 새 항목은 `review.status=pending`, 호환성 `unverified` 로 기록된다. 승인 전에는 설치되지 않는다.
 - 같은 upstream+skill 재등록은 기존 항목만 보여준다. id 또는 skill name 충돌은 중단한다(id 만 겹치면 `ID=<새 id>`).
 - 라이선스(GitHub 메타데이터 + LICENSE 파일)나 `SKILL.md` 를 확인할 수 없으면 등록하지 않는다.
 - 매니페스트는 전체 검증 후 임시 파일 + rename 으로 원자적으로 기록한다.
 
-실패 복구: fork 생성 뒤 등록이 실패해도 fork 는 지우지 않는다. 원인(예: fork 에 SHA 없음 → `gh repo sync <fork>`)을
+실패 복구: fork 생성 뒤 등록이 실패해도 fork 는 지우지 않는다. 원인(예: fork 브랜치에 SHA 없음 → `gh repo sync <fork>`)을
 해결하고 출력된 명령으로 재실행하면 기존 fork 를 재사용한다. 기존 매니페스트는 실패 시 바뀌지 않는다.
 
 ## 출처와 라이선스

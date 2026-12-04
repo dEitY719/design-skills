@@ -11,6 +11,10 @@ import {
 
 const args = parseArgs(process.argv.slice(2));
 const apply = args.APPLY === '1';
+if (apply && args.DRY_RUN && args.DRY_RUN !== '0') {
+  console.error('중단: DRY_RUN=1 과 APPLY=1 은 함께 쓸 수 없습니다 (미리보기는 APPLY 없이 실행).');
+  process.exit(1);
+}
 const say = (s = '') => console.log(s);
 
 function stop(msg, extra = '') {
@@ -21,7 +25,8 @@ function stop(msg, extra = '') {
 const norm = (u) => u.toLowerCase().replace(/\.git$/, '').replace(/\/+$/, '');
 
 function gh(argv) {
-  const r = run(command('GH'), argv, { env: { ...process.env, GH_HOST: process.env.GH_HOST || 'github.com' } });
+  // REPO only accepts github.com, so an inherited GH_HOST (GitHub Enterprise) must not redirect any call.
+  const r = run(command('GH'), argv, { env: { ...process.env, GH_HOST: 'github.com' } });
   if (r.code === 0) return { ok: true, data: /^[[{]/.test(r.stdout.trim()) ? JSON.parse(r.stdout) : r.stdout };
   const err = r.stderr.trim();
   let why = `gh 오류: ${err}`;
@@ -88,6 +93,9 @@ const login = user.data.login;
 const forks = gh(['repo', 'list', login, '--fork', '--limit', '1000', '--json', 'nameWithOwner,url,parent']);
 if (!forks.ok) stop(forks.why);
 const existingFork = forks.data.find((f) => isUpstream(`${f.parent?.owner?.login}/${f.parent?.name}`));
+const forkName = existingFork?.nameWithOwner ?? `${login}/${upRepo}`;
+let fork = gh(['api', `repos/${forkName}`]);
+const reusable = fork.ok && (existingFork || isUpstream(fork.data.parent?.full_name));
 
 // process.exit skips finally blocks, so temp dirs are removed before any stop().
 function inCheckout(url, fn) {
@@ -112,7 +120,10 @@ say(`upstream:     ${meta.html_url}${meta.fork ? ` (이 저장소도 ${meta.pare
 say(`설명:         ${meta.description ?? '-'}`);
 say(`기본 브랜치:  ${branch} @ ${sha}`);
 say(`라이선스:     ${license ?? `확인 불가 (GitHub: ${meta.license?.spdx_id ?? '없음'}, LICENSE 파일: ${licenseFile ? '있음' : '없음'})`}`);
-say(existingFork ? `기존 fork:    ${existingFork.url} (재사용)` : `예상 fork:    https://github.com/${login}/${upRepo} (APPLY=1 시 생성)`);
+if (reusable) say(`기존 fork:    ${fork.data.html_url} (재사용)`);
+else if (fork.ok) say(`기존 저장소:  ${fork.data.html_url} — ${fork.data.parent?.full_name ? `${fork.data.parent.full_name} 의 fork` : 'fork 아님'} (APPLY=1 은 중단됩니다)`);
+else if (fork.notFound && !existingFork) say(`예상 fork:    https://github.com/${forkName} (APPLY=1 시 생성)`);
+else say(`fork 확인 불가: ${fork.why}`);
 say(`발견된 SKILL.md (${skills.length}):`);
 skills.forEach((s, i) => say(`  ${i + 1}. ${s.name ?? '(name 없음)'}  — ${s.path}/SKILL.md`));
 const registered = manifest.skills.filter((e) => norm(e.upstream) === norm(meta.html_url));
@@ -143,8 +154,7 @@ if (clash) stop(`이름 충돌: 기존 항목 ${clash.id}(${clash.skill}) 와 id
 
 // Fork: reuse only a real fork of this upstream; otherwise create one.
 let created = false;
-let fork = gh(['api', `repos/${existingFork?.nameWithOwner ?? `${login}/${upRepo}`}`]);
-if (fork.ok && (existingFork || isUpstream(fork.data.parent?.full_name))) {
+if (reusable) {
   say(`\n기존 fork 재사용: ${fork.data.html_url}`);
 } else if (fork.ok) {
   const parent = fork.data.parent?.full_name;
@@ -166,16 +176,22 @@ function rerunHint() {
     : '';
 }
 
-// The pinned SHA must be reachable in the fork itself (a stale fork needs: gh repo sync <fork>).
-const inFork = inCheckout(fork.data.clone_url, () => true);
-if (inFork.error) stop(`fork 에서 SHA ${sha} 를 가져올 수 없습니다: ${inFork.error}`, rerunHint() || `fork 를 동기화(gh repo sync ${fork.data.full_name})한 뒤 재실행하세요.`);
+// The pinned SHA must be in the fork's branch history. A fetch by SHA is not enough: forks share
+// objects with upstream, so a stale fork serves it too. compare base...head: 'identical' or 'ahead'
+// (branch ahead of sha) means sha is an ancestor; 'behind'/'diverged' means the fork lacks it.
+const forkBranch = fork.data.default_branch ?? branch;
+const cmp = gh(['api', `repos/${fork.data.full_name}/compare/${sha}...${forkBranch}`]);
+if (!cmp.ok || !['identical', 'ahead'].includes(cmp.data.status)) {
+  stop(`fork ${fork.data.full_name} 의 ${forkBranch} 에 SHA ${sha} 가 없습니다 (${cmp.ok ? `compare: ${cmp.data.status}` : cmp.why}).`,
+    `fork 를 동기화하세요: gh repo sync ${fork.data.full_name}\n${rerunHint() || '그 뒤 같은 명령으로 재실행하세요 (fork 는 그대로 둡니다).'}`);
+}
 
 const entry = {
   id,
   skill: pick.name,
   upstream: meta.html_url,
   fork: fork.data.html_url,
-  branch: fork.data.default_branch ?? branch,
+  branch: forkBranch,
   sha,
   path: pick.path,
   license,
