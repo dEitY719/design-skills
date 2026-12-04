@@ -60,7 +60,7 @@ test('approved entry needs reviewed_at; path must stay inside the repo', () => {
 
 test('invalid manifest stops list/install/check before anything runs', () => {
   const s = sandbox([entry(), entry()]);
-  for (const cmd of [['list'], ['install', `TARGET_DIR=${s.project}`], ['check', '--offline']]) {
+  for (const cmd of [['list'], ['install'], ['check', '--offline']]) {
     const r = s.run('catalog.mjs', ...cmd);
     assert.equal(r.code, 1, r.out);
     assert.match(r.out, /매니페스트 검증 실패/);

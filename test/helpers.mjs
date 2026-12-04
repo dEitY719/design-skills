@@ -68,13 +68,11 @@ export function sandbox(skills = [], ghState = null) {
   const s = {
     dir,
     home: join(dir, 'home'),
-    project: join(dir, 'project'),
     manifest: join(dir, 'skills.json'),
     cliLog: join(dir, 'cli.log'),
     ghState: join(dir, 'gh.json'),
   };
   mkdirSync(s.home);
-  mkdirSync(s.project);
   writeFileSync(s.manifest, JSON.stringify({ skills }, null, 2) + '\n');
   if (ghState) writeFileSync(s.ghState, JSON.stringify(ghState));
   const env = { ...gitEnv };
