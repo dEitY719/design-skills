@@ -1,0 +1,112 @@
+{
+  "skills": [
+    {
+      "id": "taste",
+      "skill": "design-taste-frontend",
+      "upstream": "https://github.com/Leonxlnx/taste-skill",
+      "fork": "https://github.com/dEitY719/taste-skill",
+      "branch": "main",
+      "sha": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+      "path": "skills/taste-skill",
+      "license": "MIT",
+      "review": {
+        "status": "approved",
+        "reviewed_at": "2026-12-04",
+        "notes": "issue #1 카탈로그 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, Claude 전용 의존성 스캔. 번들 scripts/*.mjs 는 에이전트가 셸로 실행하는 도구(설치 시 실행 안 함). 하네스 실제 실행 호환성은 미검증."
+      },
+      "compat": {
+        "claude-code": {
+          "status": "unverified",
+          "note": "SKILL.md frontmatter 의 hooks.Stop 이 node scripts/gate.mjs --hook claude 를 실행(Claude Code 전용 자동 종료 게이트). Node 22+, Chrome/Edge/Chromium 필요."
+        },
+        "codex": {
+          "status": "unverified",
+          "note": "frontmatter hooks(Stop 게이트)는 Claude Code 전용이라 자동 실행 안 됨 — 수동 node <skill>/scripts/gate.mjs 필요. Node 22+, Chrome/Edge/Chromium 필요."
+        },
+        "opencode": {
+          "status": "unverified",
+          "note": "frontmatter hooks(Stop 게이트)는 Claude Code 전용이라 자동 실행 안 됨 — 수동 node <skill>/scripts/gate.mjs 필요. Node 22+, Chrome/Edge/Chromium 필요."
+        },
+        "hermes-agent": {
+          "status": "unverified",
+          "note": "frontmatter hooks(Stop 게이트)는 Claude Code 전용이라 자동 실행 안 됨 — 수동 node <skill>/scripts/gate.mjs 필요. Node 22+, Chrome/Edge/Chromium 필요."
+        }
+      },
+      "comparison": {
+        "status": "pending"
+      }
+    },
+    {
+      "id": "baseline-ui",
+      "skill": "baseline-ui",
+      "upstream": "https://github.com/ibelick/skills",
+      "fork": "https://github.com/dEitY719/ibelick-skills",
+      "branch": "main",
+      "sha": "d6b14c379c5b5450d2a2584e27ee722a799d30fb",
+      "path": "skills/baseline-ui",
+      "license": "MIT",
+      "review": {
+        "status": "approved",
+        "reviewed_at": "2026-12-04",
+        "notes": "issue #1 카탈로그 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, Claude 전용 의존성 스캔. SKILL.md 단일 파일, 명령·훅·스크립트 없음. upstream 은 ibelick/ui-skills 에서 이동(96aadb4). 하네스 실제 실행 호환성은 미검증."
+      },
+      "compat": {
+        "claude-code": {
+          "status": "unverified",
+          "note": "SKILL.md 단일 파일. Claude 전용 명령·훅·스크립트 없음."
+        },
+        "codex": {
+          "status": "unverified",
+          "note": "SKILL.md 단일 파일. Claude 전용 명령·훅·스크립트 없음."
+        },
+        "opencode": {
+          "status": "unverified",
+          "note": "SKILL.md 단일 파일. Claude 전용 명령·훅·스크립트 없음."
+        },
+        "hermes-agent": {
+          "status": "unverified",
+          "note": "SKILL.md 단일 파일. Claude 전용 명령·훅·스크립트 없음."
+        }
+      },
+      "comparison": {
+        "status": "pending"
+      }
+    },
+    {
+      "id": "interface-design",
+      "skill": "interface-design",
+      "upstream": "https://github.com/Dammyjay93/interface-design",
+      "fork": "https://github.com/dEitY719/interface-design",
+      "branch": "main",
+      "sha": "2f9be3206855bcb2d1d0af262c8bae25cba6658d",
+      "path": ".claude/skills/interface-design",
+      "license": "MIT",
+      "review": {
+        "status": "approved",
+        "reviewed_at": "2026-12-04",
+        "notes": "issue #1 카탈로그 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, Claude 전용 의존성 스캔. SKILL.md 가 언급하는 /interface-design:design-review, design-deslop 은 저장소 .claude/commands(플러그인 명령)라 skills CLI 로 설치되지 않음. 하네스 실제 실행 호환성은 미검증."
+      },
+      "compat": {
+        "claude-code": {
+          "status": "unverified",
+          "note": "SKILL.md 의 /interface-design:* 슬래시 명령은 설치되지 않음(플러그인 전용) — 스킬은 동등 작업을 인라인 수행하라고 안내. agents/openai.yaml(Codex 메타데이터) 포함."
+        },
+        "codex": {
+          "status": "unverified",
+          "note": "SKILL.md 의 /interface-design:* 슬래시 명령은 설치되지 않음(플러그인 전용) — 스킬은 동등 작업을 인라인 수행하라고 안내. agents/openai.yaml(Codex 메타데이터) 포함."
+        },
+        "opencode": {
+          "status": "unverified",
+          "note": "SKILL.md 의 /interface-design:* 슬래시 명령은 설치되지 않음(플러그인 전용) — 스킬은 동등 작업을 인라인 수행하라고 안내. agents/openai.yaml(Codex 메타데이터) 포함."
+        },
+        "hermes-agent": {
+          "status": "unverified",
+          "note": "SKILL.md 의 /interface-design:* 슬래시 명령은 설치되지 않음(플러그인 전용) — 스킬은 동등 작업을 인라인 수행하라고 안내. agents/openai.yaml(Codex 메타데이터) 포함."
+        }
+      },
+      "comparison": {
+        "status": "pending"
+      }
+    }
+  ]
+}
