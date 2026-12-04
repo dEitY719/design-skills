@@ -65,7 +65,13 @@ function selectAgents() {
 }
 
 const flag = (k) => Boolean(args[k] && args[k] !== '0');
-const cliEnv = () => ({ ...process.env, DO_NOT_TRACK: '1', DISABLE_TELEMETRY: '1' });
+const exists = (p) => Boolean(lstatSync(p, { throwIfNoEntry: false })); // true for a dangling symlink too
+
+// Runs the pinned skills CLI from HOME (user scope) with telemetry off; throws on failure.
+function runCli(cliArgs) {
+  const r = run(command('CLI'), cliArgs, { cwd: homedir(), env: { ...process.env, DO_NOT_TRACK: '1', DISABLE_TELEMETRY: '1' }, stdio: 'inherit' });
+  if (r.code !== 0) throw new Error(`skills CLI 실패 (exit ${r.code}): ${r.stderr.trim()}`);
+}
 
 // Checks out the pinned SHA, verifies it, and passes the skill directory to fn.
 function withPinned(e, fn) {
@@ -121,7 +127,7 @@ function install(one) {
         const conflicts = [];
         for (const a of agents) {
           const target = targetOf(a);
-          if (!lstatSync(target, { throwIfNoEntry: false })) todo.push(a);
+          if (!exists(target)) todo.push(a);
           // a dangling symlink is a conflict, not a free slot
           else if (existsSync(target) && sameTree(src, target)) console.log(`   ${a}: 이미 설치됨 (같은 SHA 내용) — 건너뜀`);
           else conflicts.push(target);
@@ -130,8 +136,7 @@ function install(one) {
           throw new Error(`같은 이름의 다른 내용 스킬이 이미 있습니다 — 덮어쓰지 않습니다: ${conflicts.join(', ')}. 제거(make uninstall ${e.id} FORCE=1 — 직접 수정한 내용도 삭제되니 먼저 확인/백업) 후 재실행하세요`);
         }
         if (todo.length) {
-          const r = run(cli, cliArgs(src, todo), { cwd, env: cliEnv(), stdio: 'inherit' });
-          if (r.code !== 0) throw new Error(`skills CLI 실패 (exit ${r.code}): ${r.stderr.trim()}`);
+          runCli(cliArgs(src, todo));
           const broken = todo.map(targetOf).filter((t) => !existsSync(t) || !sameTree(src, t));
           if (broken.length) throw new Error(`설치 결과가 고정 SHA 내용과 다릅니다: ${broken.join(', ')}`);
         }
@@ -165,7 +170,7 @@ function uninstall() {
   }
   const dry = flag('DRY_RUN');
   const targets = [...new Set(agents.map((a) => join(agentSkillsDir(a), e.skill)))];
-  const present = targets.filter((t) => lstatSync(t, { throwIfNoEntry: false }));
+  const present = targets.filter(exists);
   console.log(`${dry ? '[DRY_RUN] ' : ''}== ${e.id}: ${e.skill}  (에이전트: ${agents.join(' ')})`);
   if (!present.length) return console.log(`설치되지 않음: ${targets.join(', ')}`);
   for (const t of present) console.log(`   삭제 대상: ${t}`);
@@ -180,14 +185,13 @@ function uninstall() {
     // The CLI may also delete an unselected ~/.agents/skills copy (never checked above), so it is
     // not called while that copy has to stay; its lock entry then stays valid too.
     const sharedDir = join(agentSkillsDir('codex'), e.skill);
-    if (targets.includes(sharedDir) || !lstatSync(sharedDir, { throwIfNoEntry: false })) {
+    if (targets.includes(sharedDir) || !exists(sharedDir)) {
       // the pinned CLI keeps ~/.agents/.skill-lock.json in step with the install
-      const r = run(command('CLI'), ['remove', e.skill, '-g', '-a', ...agents, '-y'], { cwd: homedir(), env: cliEnv(), stdio: 'inherit' });
-      if (r.code !== 0) throw new Error(`skills CLI 실패 (exit ${r.code}): ${r.stderr.trim()}`);
+      runCli(['remove', e.skill, '-g', '-a', ...agents, '-y']);
     }
     // shortcut: the CLI keeps a shared dir another detected agent still uses; the checked copy is removed here instead.
-    for (const t of present) if (lstatSync(t, { throwIfNoEntry: false })) removeDir(t);
-    const left = present.filter((t) => lstatSync(t, { throwIfNoEntry: false }));
+    for (const t of present) if (exists(t)) removeDir(t);
+    const left = present.filter(exists);
     if (left.length) throw new Error(`제거되지 않은 경로: ${left.join(', ')}`);
   } catch (err) {
     console.log(`FAIL  ${e.id}: ${err.message}`);
