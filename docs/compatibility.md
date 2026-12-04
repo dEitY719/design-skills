@@ -4,6 +4,8 @@
 
 `npx -y skills@1.10.0` 로 확인한 동작 (2026-12-04):
 
+> 이후 이 도구는 사용자 범위(`-g`) 설치만 지원한다. 아래의 project / `SCOPE=global` 기록은 당시 명령 그대로다.
+
 - `add <로컬 경로> --skill <name> -a claude-code codex opencode hermes-agent -y --copy` 로 로컬 checkout 에서 설치된다.
   `--copy` 를 항상 써서 설치본이 임시 checkout 을 가리키지 않게 한다. 설치본은 원본 디렉터리와 바이트 단위로 같다.
 - `add <경로> --list` 는 설치 없이 스킬 목록만 보여준다.

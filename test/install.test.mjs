@@ -107,7 +107,7 @@ test('wrong SHA, missing skill and unreachable fork fail; partial failure exits 
 
 test('argument validation: AGENTS checked, install rejects SKILL', () => {
   const s = sandbox([skillRepo('one', 'one-skill')]);
-  for (const args of [['AGENTS=cursor'], ['AGENTS=,'], ['SKILL=one']]) assert.equal(s.run('catalog.mjs', 'install', ...args).code, 2, args.join(' '));
+  for (const args of [['AGENTS=cursor'], ['AGENTS=,'], ['SKILL=one'], ['TARGET_DIR=/x'], ['SCOPE=project']]) assert.equal(s.run('catalog.mjs', 'install', ...args).code, 2, args.join(' '));
   assert.equal(s.cliCalls().length, 0);
 });
 
@@ -241,6 +241,16 @@ test('uninstall codex alone also removes opencode (shared ~/.agents/skills) and 
   assert.deepEqual(removes(s)[0].args.slice(4, -1), ['codex', 'opencode']);
 });
 
+test('uninstall without codex/opencode never lets the CLI touch the shared copy', () => {
+  const s = installed();
+  assert.equal(un(s, 'UNINSTALL_ID=taste', 'AGENTS=').code, 2);
+  const r = un(s, 'UNINSTALL_ID=taste', 'AGENTS=claude-code');
+  assert.equal(r.code, 0, r.out);
+  assert.ok(!existsSync(join(s.home, '.claude', 'skills', 'design-taste-frontend')));
+  assert.ok(existsSync(join(s.home, '.agents', 'skills', 'design-taste-frontend')));
+  assert.equal(removes(s).length, 0);
+});
+
 test('uninstall: pending id works, not installed exits 0, bad usage exits 2, CLI failure fails', () => {
   const s = sandbox([skillRepo('p', 'p-skill', { review: { status: 'pending', reviewed_at: null } }), skillRepo('one', 'one-skill')]);
   const none = un(s, 'UNINSTALL_ID=p');
@@ -261,9 +271,17 @@ test('uninstall: pending id works, not installed exits 0, bad usage exits 2, CLI
 });
 
 test('make uninstall <ID>: the ID is an argument, never a make target', () => {
-  const s = sandbox([skillRepo('list', 'list-skill'), skillRepo('test', 'test-skill')]);
+  const s = sandbox([skillRepo('list', 'list-skill'), skillRepo('test', 'test-skill'), skillRepo('x.sh', 'sh-skill')]);
   const make = (...a) => spawnSync('make', ['-s', '-C', ROOT, ...a], { env: s.env, encoding: 'utf8' });
   assert.equal(s.run('catalog.mjs', 'install').code, 0);
+  assert.equal(make('uninstall', 'x.sh', 'DRY_RUN=1').status, 0);
+  const md = join(s.home, '.claude', 'skills', 'sh-skill', 'SKILL.md');
+  writeFileSync(md, 'mine');
+  s.env.FORCE = '1'; // from the environment: must not force
+  assert.equal(make('uninstall', 'x.sh').status, 2);
+  assert.equal(readFileSync(md, 'utf8'), 'mine');
+  delete s.env.FORCE;
+  assert.equal(make('install', 'TARGET_DIR=/x').status, 2);
   const dry = make('uninstall', 'list', 'DRY_RUN=1');
   assert.equal(dry.status, 0, dry.stderr);
   assert.match(dry.stdout, /\[DRY_RUN\] == list: list-skill/);
