@@ -3,11 +3,10 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { AGENTS, ROOT } from '../scripts/lib.mjs';
 
-export const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+export { ROOT };
 const FAKES = join(ROOT, 'test', 'fakes');
-export const AGENTS = ['claude-code', 'codex', 'opencode', 'hermes-agent'];
 
 const created = [];
 process.on('exit', () => created.forEach((d) => rmSync(d, { recursive: true, force: true })));

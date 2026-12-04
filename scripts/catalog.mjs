@@ -92,9 +92,10 @@ function install(one) {
 
   const results = [];
   for (const e of selected) {
+    const targetOf = (a) => join(agentSkillsDir(a, scope, cwd), e.skill);
     const cliArgs = (src, as) => ['add', src, '--skill', e.skill, '-a', ...as, ...(scope === 'global' ? ['-g'] : []), '-y', '--copy'];
     console.log(`\n== ${e.id}: ${e.skill}\n   fork ${e.fork} @ ${e.sha} (path ${e.path})`);
-    for (const a of agents) console.log(`   ${a} -> ${join(agentSkillsDir(a, scope, cwd), e.skill)}`);
+    for (const a of agents) console.log(`   ${a} -> ${targetOf(a)}`);
     if (dry) {
       console.log(`   $ git init -q <checkout> && git -C <checkout> -c core.hooksPath=/dev/null fetch -q --depth 1 ${e.fork} ${e.sha} && git -C <checkout> checkout -q --detach FETCH_HEAD`);
       console.log(`   $ (cd ${cwd} && DO_NOT_TRACK=1 DISABLE_TELEMETRY=1 ${[...cli, ...cliArgs(`<checkout>/${e.path}`, agents)].join(' ')})`);
@@ -108,7 +109,7 @@ function install(one) {
       const todo = [];
       const conflicts = [];
       for (const a of agents) {
-        const target = join(agentSkillsDir(a, scope, cwd), e.skill);
+        const target = targetOf(a);
         if (!lstatSync(target, { throwIfNoEntry: false })) todo.push(a);
         // a dangling symlink is a conflict, not a free slot
         else if (existsSync(target) && sameTree(src, target)) console.log(`   ${a}: 이미 설치됨 (같은 SHA 내용) — 건너뜀`);
@@ -120,7 +121,7 @@ function install(one) {
       if (todo.length) {
         const r = run(cli, cliArgs(src, todo), { cwd, env: cliEnv, stdio: 'inherit' });
         if (r.code !== 0) throw new Error(`skills CLI 실패 (exit ${r.code}): ${r.stderr.trim()}`);
-        const broken = todo.map((a) => join(agentSkillsDir(a, scope, cwd), e.skill)).filter((t) => !existsSync(t) || !sameTree(src, t));
+        const broken = todo.map(targetOf).filter((t) => !existsSync(t) || !sameTree(src, t));
         if (broken.length) throw new Error(`설치 결과가 고정 SHA 내용과 다릅니다: ${broken.join(', ')}`);
       }
       results.push([e.id, true, todo.length ? `설치: ${todo.join(' ')}` : '이미 설치됨']);
