@@ -47,17 +47,17 @@ test('APPLY=1 forks, registers a pending entry; install skips it until approved'
   assert.deepEqual([e.id, e.skill, e.fork, e.upstream, e.sha, e.path, e.license, e.review.status, e.compat.codex.status],
     ['solo', 'solo', 'https://github.com/me/design', 'https://github.com/up/design', u.sha, '.', 'MIT', 'pending', 'unverified']);
 
-  const skip = s.run('catalog.mjs', 'install', `TARGET_DIR=${s.project}`);
+  const skip = s.run('catalog.mjs', 'install');
   assert.match(skip.out, /SKIP  solo/);
-  assert.equal(s.run('catalog.mjs', 'install-one', `TARGET_DIR=${s.project}`, 'SKILL=solo').code, 1);
+  assert.equal(s.run('catalog.mjs', 'install-one', 'SKILL=solo').code, 1);
 
   // Approve (and point the fork at the local fixture) -> the same install command picks it up.
   const m = JSON.parse(s.readManifest());
   Object.assign(m.skills[0], { fork: u.url, review: { status: 'approved', reviewed_at: '2026-12-04', notes: 'ok' } });
   writeFileSync(s.manifest, JSON.stringify(m));
-  const ok = s.run('catalog.mjs', 'install', `TARGET_DIR=${s.project}`);
+  const ok = s.run('catalog.mjs', 'install');
   assert.equal(ok.code, 0, ok.out);
-  assert.equal(readFileSync(`${s.project}/.claude/skills/solo/SKILL.md`, 'utf8'), skillMd('solo'));
+  assert.equal(readFileSync(`${s.home}/.claude/skills/solo/SKILL.md`, 'utf8'), skillMd('solo'));
 });
 
 const multi = { 'a/SKILL.md': skillMd('alpha'), 'b/SKILL.md': skillMd('beta'), LICENSE: 'MIT' };

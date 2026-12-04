@@ -1,41 +1,42 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { sameTree, verifySkill } from '../scripts/lib.mjs';
-import { entry, sandbox, skillMd, skillRepo, tmp } from './helpers.mjs';
+import { ROOT, entry, sandbox, skillMd, skillRepo, tmp } from './helpers.mjs';
 
 const dirsFor = (base, skill) => ['.claude', '.agents', '.hermes'].map((d) => join(base, d, 'skills', skill));
 
 test('dry-run shows target, fork, sha, skill, agents and commands without changing anything', () => {
   const e = skillRepo('one', 'one-skill');
   const s = sandbox([e]);
-  const r = s.run('catalog.mjs', 'install', `TARGET_DIR=${s.project}`, 'DRY_RUN=1');
+  const r = s.run('catalog.mjs', 'install', 'DRY_RUN=1');
   assert.equal(r.code, 0, r.out);
-  for (const want of [s.project, e.fork, e.sha, 'one-skill', 'claude-code codex opencode hermes-agent', '--copy', 'fetch -q --depth 1']) assert.ok(r.out.includes(want), want);
+  for (const want of [s.home, '-g', e.fork, e.sha, 'one-skill', 'claude-code codex opencode hermes-agent', '--copy', 'fetch -q --depth 1']) assert.ok(r.out.includes(want), want);
   assert.equal(s.cliCalls().length, 0);
-  assert.ok(!existsSync(join(s.project, '.claude')));
+  assert.ok(!existsSync(join(s.home, '.claude')));
 });
 
 test('installs approved entries to all four agents, skips pending ones', () => {
   const a = skillRepo('one', 'one-skill');
   const p = skillRepo('two', 'two-skill', { review: { status: 'pending', reviewed_at: null } });
   const s = sandbox([a, p]);
-  const r = s.run('catalog.mjs', 'install', `TARGET_DIR=${s.project}`);
+  const r = s.run('catalog.mjs', 'install');
   assert.equal(r.code, 0, r.out);
-  for (const d of dirsFor(s.project, 'one-skill')) assert.ok(existsSync(join(d, 'ref', 'a.md')), d);
+  for (const d of dirsFor(s.home, 'one-skill')) assert.ok(existsSync(join(d, 'ref', 'a.md')), d);
   assert.match(r.out, /SKIP  two: review.status=pending/);
-  assert.ok(!existsSync(join(s.project, '.claude', 'skills', 'two-skill')));
+  assert.ok(!existsSync(join(s.home, '.claude', 'skills', 'two-skill')));
   const calls = s.cliCalls();
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].cwd, s.project);
-  assert.deepEqual(calls[0].args.slice(2), ['--skill', 'one-skill', '-a', 'claude-code', 'codex', 'opencode', 'hermes-agent', '-y', '--copy']);
+  assert.equal(calls[0].cwd, s.home);
+  assert.deepEqual(calls[0].args.slice(2), ['--skill', 'one-skill', '-a', 'claude-code', 'codex', 'opencode', 'hermes-agent', '-g', '-y', '--copy']);
 });
 
 test('rerun is idempotent: same content is skipped without calling the CLI', () => {
   const s = sandbox([skillRepo('one', 'one-skill')]);
-  assert.equal(s.run('catalog.mjs', 'install', `TARGET_DIR=${s.project}`).code, 0);
-  const r = s.run('catalog.mjs', 'install', `TARGET_DIR=${s.project}`);
+  assert.equal(s.run('catalog.mjs', 'install').code, 0);
+  const r = s.run('catalog.mjs', 'install');
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /이미 설치됨 \(같은 SHA 내용\)/);
   assert.equal(s.cliCalls().length, 1);
@@ -43,10 +44,10 @@ test('rerun is idempotent: same content is skipped without calling the CLI', () 
 
 test('existing skill with different content is preserved and the item fails', () => {
   const s = sandbox([skillRepo('one', 'one-skill')]);
-  const mine = join(s.project, '.claude', 'skills', 'one-skill');
+  const mine = join(s.home, '.claude', 'skills', 'one-skill');
   mkdirSync(mine, { recursive: true });
   writeFileSync(join(mine, 'SKILL.md'), 'mine');
-  const r = s.run('catalog.mjs', 'install', `TARGET_DIR=${s.project}`);
+  const r = s.run('catalog.mjs', 'install');
   assert.equal(r.code, 1, r.out);
   assert.match(r.out, /덮어쓰지 않습니다/);
   assert.equal(readFileSync(join(mine, 'SKILL.md'), 'utf8'), 'mine');
@@ -55,34 +56,34 @@ test('existing skill with different content is preserved and the item fails', ()
 
 test('a dangling symlink at the target is preserved; install rejects SKILL', () => {
   const s = sandbox([skillRepo('one', 'one-skill')]);
-  const mine = join(s.project, '.claude', 'skills', 'one-skill');
-  mkdirSync(join(s.project, '.claude', 'skills'), { recursive: true });
+  const mine = join(s.home, '.claude', 'skills', 'one-skill');
+  mkdirSync(join(s.home, '.claude', 'skills'), { recursive: true });
   symlinkSync('/nonexistent/skill', mine);
-  const r = s.run('catalog.mjs', 'install', `TARGET_DIR=${s.project}`);
+  const r = s.run('catalog.mjs', 'install');
   assert.equal(r.code, 1, r.out);
   assert.equal(readlinkSync(mine), '/nonexistent/skill');
-  assert.equal(s.run('catalog.mjs', 'install', `TARGET_DIR=${s.project}`, 'SKILL=one').code, 2);
+  assert.equal(s.run('catalog.mjs', 'install', 'SKILL=one').code, 2);
   assert.equal(s.cliCalls().length, 0);
 });
 
 test('only missing agents are installed when some already match', () => {
   const s = sandbox([skillRepo('one', 'one-skill')]);
-  assert.equal(s.run('catalog.mjs', 'install', `TARGET_DIR=${s.project}`, 'AGENTS=claude-code').code, 0);
-  const r = s.run('catalog.mjs', 'install', `TARGET_DIR=${s.project}`);
+  assert.equal(s.run('catalog.mjs', 'install', 'AGENTS=claude-code').code, 0);
+  const r = s.run('catalog.mjs', 'install');
   assert.equal(r.code, 0, r.out);
-  assert.deepEqual(s.cliCalls().map((c) => c.args.slice(5, -2)), [['claude-code'], ['codex', 'opencode', 'hermes-agent']]);
+  assert.deepEqual(s.cliCalls().map((c) => c.args.slice(5, -3)), [['claude-code'], ['codex', 'opencode', 'hermes-agent']]);
 });
 
 test('install-one installs one id; pending and unknown ids fail', () => {
   const s = sandbox([skillRepo('one', 'one-skill'), skillRepo('two', 'two-skill'), skillRepo('p', 'p-skill', { review: { status: 'pending', reviewed_at: null } })]);
-  const r = s.run('catalog.mjs', 'install-one', `TARGET_DIR=${s.project}`, 'SKILL=two', 'AGENTS=codex');
+  const r = s.run('catalog.mjs', 'install-one', 'SKILL=two', 'AGENTS=codex');
   assert.equal(r.code, 0, r.out);
-  assert.ok(existsSync(join(s.project, '.agents', 'skills', 'two-skill', 'SKILL.md')));
-  assert.ok(!existsSync(join(s.project, '.agents', 'skills', 'one-skill')));
-  const p = s.run('catalog.mjs', 'install-one', `TARGET_DIR=${s.project}`, 'SKILL=p');
+  assert.ok(existsSync(join(s.home, '.agents', 'skills', 'two-skill', 'SKILL.md')));
+  assert.ok(!existsSync(join(s.home, '.agents', 'skills', 'one-skill')));
+  const p = s.run('catalog.mjs', 'install-one', 'SKILL=p');
   assert.equal(p.code, 1);
   assert.match(p.out, /review.status=pending/);
-  assert.equal(s.run('catalog.mjs', 'install-one', `TARGET_DIR=${s.project}`, 'SKILL=nope').code, 2);
+  assert.equal(s.run('catalog.mjs', 'install-one', 'SKILL=nope').code, 2);
 });
 
 test('wrong SHA, missing skill and unreachable fork fail; partial failure exits non-zero', () => {
@@ -92,7 +93,7 @@ test('wrong SHA, missing skill and unreachable fork fail; partial failure exits 
   const renamed = skillRepo('renamed', 'r-skill', { skill: 'other-name' });
   const offline = entry({ id: 'offline', skill: 'o-skill', fork: 'file:///nonexistent/repo.git' });
   const s = sandbox([good, wrongSha, missing, renamed, offline]);
-  const r = s.run('catalog.mjs', 'install', `TARGET_DIR=${s.project}`);
+  const r = s.run('catalog.mjs', 'install');
   assert.equal(r.code, 1, r.out);
   assert.match(r.out, /OK    good: 설치/);
   assert.match(r.out, /FAIL  wrongsha: git fetch/);
@@ -100,24 +101,13 @@ test('wrong SHA, missing skill and unreachable fork fail; partial failure exits 
   assert.match(r.out, /FAIL  renamed: SKILL.md name 불일치/);
   assert.match(r.out, /FAIL  offline: git fetch/);
   assert.match(r.out, /4\/5개 항목 실패/);
-  assert.ok(existsSync(join(s.project, '.claude', 'skills', 'good-skill', 'SKILL.md')));
+  assert.ok(existsSync(join(s.home, '.claude', 'skills', 'good-skill', 'SKILL.md')));
   assert.equal(s.cliCalls().length, 1);
 });
 
-test('SCOPE=global installs under the (isolated) HOME with -g', () => {
+test('argument validation: AGENTS checked, install rejects SKILL', () => {
   const s = sandbox([skillRepo('one', 'one-skill')]);
-  const r = s.run('catalog.mjs', 'install', 'SCOPE=global');
-  assert.equal(r.code, 0, r.out);
-  for (const d of dirsFor(s.home, 'one-skill')) assert.ok(existsSync(join(d, 'SKILL.md')), d);
-  assert.ok(s.cliCalls()[0].args.includes('-g'));
-  assert.ok(!existsSync(join(s.project, '.claude')));
-});
-
-test('argument validation: TARGET_DIR required/absolute, AGENTS and SCOPE checked', () => {
-  const s = sandbox([skillRepo('one', 'one-skill')]);
-  for (const args of [[], ['TARGET_DIR=relative/dir'], [`TARGET_DIR=${s.project}`, 'AGENTS=cursor'], [`TARGET_DIR=${s.project}`, 'SCOPE=system']]) {
-    assert.equal(s.run('catalog.mjs', 'install', ...args).code, 2, args.join(' '));
-  }
+  for (const args of [['AGENTS=cursor'], ['AGENTS=,'], ['SKILL=one']]) assert.equal(s.run('catalog.mjs', 'install', ...args).code, 2, args.join(' '));
   assert.equal(s.cliCalls().length, 0);
 });
 
@@ -134,19 +124,19 @@ test('check verifies SKILL.md name and LICENSE at the pinned SHA', () => {
 test('post-install content mismatch fails the item', () => {
   const s = sandbox([skillRepo('one', 'one-skill')]);
   s.env.FAKE_SKILLS_CORRUPT = '1';
-  const r = s.run('catalog.mjs', 'install', `TARGET_DIR=${s.project}`, 'AGENTS=codex');
+  const r = s.run('catalog.mjs', 'install', 'AGENTS=codex');
   assert.equal(r.code, 1, r.out);
   assert.match(r.out, /FAIL  one: 설치 결과가 고정 SHA 내용과 다릅니다/);
 });
 
-test('SCOPE=global honours CLAUDE_CONFIG_DIR and HERMES_HOME', () => {
+test('install honours CLAUDE_CONFIG_DIR and HERMES_HOME', () => {
   const s = sandbox([skillRepo('one', 'one-skill')]);
   Object.assign(s.env, { CLAUDE_CONFIG_DIR: tmp('ds-claude-'), HERMES_HOME: tmp('ds-hermes-') });
-  const r = s.run('catalog.mjs', 'install', 'SCOPE=global');
+  const r = s.run('catalog.mjs', 'install');
   assert.equal(r.code, 0, r.out);
   for (const d of [s.env.CLAUDE_CONFIG_DIR, s.env.HERMES_HOME, join(s.home, '.agents')]) assert.ok(existsSync(join(d, 'skills', 'one-skill', 'SKILL.md')), d);
   assert.ok(!existsSync(join(s.home, '.claude')) && !existsSync(join(s.home, '.hermes')));
-  assert.match(s.run('catalog.mjs', 'install', 'SCOPE=global').out, /이미 설치됨/);
+  assert.match(s.run('catalog.mjs', 'install').out, /이미 설치됨/);
 });
 
 function linkedSkill() {
@@ -191,4 +181,96 @@ test('sameTree mirrors the CLI copy: follows inside links, skips cycles and CLI-
   assert.ok(sameTree(src.dir, dst));
   symlinkSync('/nonexistent', join(dst, 'dangling'));
   assert.equal(sameTree(src.dir, dst), false);
+});
+
+// --- uninstall ---
+
+function installed(over = {}) {
+  const s = sandbox([skillRepo('taste', 'design-taste-frontend', over), skillRepo('other', 'other-skill')]);
+  assert.equal(s.run('catalog.mjs', 'install').code, 0);
+  return s;
+}
+const un = (s, ...args) => s.run('catalog.mjs', 'uninstall', ...args);
+const removes = (s) => s.cliCalls().filter((c) => c.args[0] === 'remove');
+
+test('uninstall removes the skill folder from every agent and keeps other skills', () => {
+  const s = installed();
+  const r = un(s, 'UNINSTALL_ID=taste');
+  assert.equal(r.code, 0, r.out);
+  for (const d of dirsFor(s.home, 'design-taste-frontend')) assert.ok(!existsSync(d), d);
+  for (const d of dirsFor(s.home, 'other-skill')) assert.ok(existsSync(join(d, 'SKILL.md')), d);
+  const [call] = removes(s);
+  assert.deepEqual(call.args, ['remove', 'design-taste-frontend', '-g', '-a', 'claude-code', 'codex', 'opencode', 'hermes-agent', '-y']);
+  assert.equal(call.cwd, s.home);
+  assert.match(r.out, /OK    taste: 제거/);
+});
+
+test('uninstall keeps a modified copy unless FORCE=1', () => {
+  const s = installed();
+  const md = join(s.home, '.claude', 'skills', 'design-taste-frontend', 'SKILL.md');
+  writeFileSync(md, 'mine');
+  const r = un(s, 'UNINSTALL_ID=taste');
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /FORCE=1/);
+  assert.equal(readFileSync(md, 'utf8'), 'mine');
+  for (const d of dirsFor(s.home, 'design-taste-frontend')) assert.ok(existsSync(d), d);
+  assert.equal(removes(s).length, 0);
+  const f = un(s, 'UNINSTALL_ID=taste', 'FORCE=1');
+  assert.equal(f.code, 0, f.out);
+  for (const d of dirsFor(s.home, 'design-taste-frontend')) assert.ok(!existsSync(d), d);
+});
+
+test('uninstall DRY_RUN=1 lists paths and changes nothing', () => {
+  const s = installed();
+  const r = un(s, 'UNINSTALL_ID=taste', 'DRY_RUN=1');
+  assert.equal(r.code, 0, r.out);
+  for (const d of dirsFor(s.home, 'design-taste-frontend')) {
+    assert.ok(r.out.includes(d), d);
+    assert.ok(existsSync(d), d);
+  }
+  assert.equal(removes(s).length, 0);
+});
+
+test('uninstall codex alone also removes opencode (shared ~/.agents/skills) and says so', () => {
+  const s = installed();
+  const r = un(s, 'UNINSTALL_ID=taste', 'AGENTS=codex');
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /codex 와 opencode 는 ~\/\.agents\/skills 를 공유/);
+  assert.ok(!existsSync(join(s.home, '.agents', 'skills', 'design-taste-frontend')));
+  assert.ok(existsSync(join(s.home, '.claude', 'skills', 'design-taste-frontend')));
+  assert.deepEqual(removes(s)[0].args.slice(4, -1), ['codex', 'opencode']);
+});
+
+test('uninstall: pending id works, not installed exits 0, bad usage exits 2, CLI failure fails', () => {
+  const s = sandbox([skillRepo('p', 'p-skill', { review: { status: 'pending', reviewed_at: null } }), skillRepo('one', 'one-skill')]);
+  const none = un(s, 'UNINSTALL_ID=p');
+  assert.equal(none.code, 0, none.out);
+  assert.match(none.out, /설치되지 않음/);
+  const p = join(s.home, '.claude', 'skills', 'p-skill');
+  mkdirSync(p, { recursive: true });
+  writeFileSync(join(p, 'SKILL.md'), 'x');
+  assert.equal(un(s, 'UNINSTALL_ID=p', 'FORCE=1').code, 0);
+  assert.ok(!existsSync(p));
+  for (const args of [[], ['UNINSTALL_ID=one p'], ['UNINSTALL_ID=nope'], ['UNINSTALL_ID=one', 'AGENTS=cursor']]) assert.equal(un(s, ...args).code, 2, args.join(' '));
+  assert.equal(s.run('catalog.mjs', 'install').code, 0);
+  s.env.FAKE_SKILLS_REMOVE_FAIL = '1';
+  const r = un(s, 'UNINSTALL_ID=one');
+  assert.notEqual(r.code, 0, r.out);
+  assert.match(r.out, /FAIL  one: skills CLI 실패/);
+  assert.ok(existsSync(join(s.home, '.claude', 'skills', 'one-skill')));
+});
+
+test('make uninstall <ID>: the ID is an argument, never a make target', () => {
+  const s = sandbox([skillRepo('list', 'list-skill'), skillRepo('test', 'test-skill')]);
+  const make = (...a) => spawnSync('make', ['-s', '-C', ROOT, ...a], { env: s.env, encoding: 'utf8' });
+  assert.equal(s.run('catalog.mjs', 'install').code, 0);
+  const dry = make('uninstall', 'list', 'DRY_RUN=1');
+  assert.equal(dry.status, 0, dry.stderr);
+  assert.match(dry.stdout, /\[DRY_RUN\] == list: list-skill/);
+  assert.doesNotMatch(dry.stdout, /REVIEW/); // "make list" header did not run
+  const r = make('uninstall', 'test');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.ok(!existsSync(join(s.home, '.claude', 'skills', 'test-skill')));
+  assert.ok(existsSync(join(s.home, '.claude', 'skills', 'list-skill')));
+  for (const a of [['uninstall'], ['uninstall', 'list', 'test']]) assert.equal(make(...a).status, 2, a.join(' '));
 });

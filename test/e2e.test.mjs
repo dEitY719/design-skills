@@ -1,4 +1,4 @@
-// Opt-in end-to-end run: real pinned skills CLI + real forks, temp project, isolated HOME.
+// Opt-in end-to-end run: real pinned skills CLI + real forks, isolated HOME.
 // E2E=1 npm test   (network; downloads skills@1.10.0 into the isolated HOME's npm cache)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,23 +32,30 @@ function assertInstalled(base, e) {
   }
 }
 
-test('project install of all approved skills to four agents, then idempotent rerun', { skip, timeout: 600_000 }, () => {
+const approved = manifest.filter((e) => e.review.status === 'approved');
+const lockPath = (s) => join(s.home, '.agents', '.skill-lock.json');
+
+test('user install of all approved skills to four agents, then idempotent rerun', { skip, timeout: 600_000 }, () => {
   const s = realSandbox();
-  const r = s.run('catalog.mjs', 'install', `TARGET_DIR=${s.project}`);
+  const r = s.run('catalog.mjs', 'install');
   assert.equal(r.code, 0, r.out);
-  for (const e of manifest) assertInstalled(s.project, e);
-  const lock = JSON.parse(readFileSync(join(s.project, 'skills-lock.json'), 'utf8'));
-  for (const e of manifest) assert.equal(lock.skills[e.skill].sourceType, 'local');
-  const again = s.run('catalog.mjs', 'install', `TARGET_DIR=${s.project}`);
+  for (const e of approved) assertInstalled(s.home, e);
+  const lock = JSON.parse(readFileSync(lockPath(s), 'utf8'));
+  for (const e of approved) assert.ok(lock.skills[e.skill], e.skill);
+  const again = s.run('catalog.mjs', 'install');
   assert.equal(again.code, 0, again.out);
-  assert.equal(again.out.match(/이미 설치됨 \(같은 SHA 내용\)/g).length, manifest.length * 4);
+  assert.equal(again.out.match(/이미 설치됨 \(같은 SHA 내용\)/g).length, approved.length * 4);
 });
 
-test('global install of one skill under an isolated HOME', { skip, timeout: 600_000 }, () => {
+test('install-one then uninstall of one skill under an isolated HOME', { skip, timeout: 600_000 }, () => {
   const s = realSandbox();
-  const r = s.run('catalog.mjs', 'install-one', 'SCOPE=global', 'SKILL=baseline-ui');
+  const e = manifest.find((x) => x.id === 'baseline-ui');
+  const r = s.run('catalog.mjs', 'install-one', 'SKILL=baseline-ui');
   assert.equal(r.code, 0, r.out);
-  assertInstalled(s.home, manifest.find((e) => e.id === 'baseline-ui'));
-  assert.ok(existsSync(join(s.home, '.agents', '.skill-lock.json')));
-  assert.ok(!existsSync(join(s.project, '.claude')));
+  assertInstalled(s.home, e);
+  assert.ok(existsSync(lockPath(s)));
+  const u = s.run('catalog.mjs', 'uninstall', 'UNINSTALL_ID=baseline-ui');
+  assert.equal(u.code, 0, u.out);
+  for (const d of ['.claude', '.agents', '.hermes']) assert.ok(!existsSync(join(s.home, d, 'skills', e.skill)), d);
+  assert.ok(!JSON.parse(readFileSync(lockPath(s), 'utf8')).skills[e.skill]);
 });
