@@ -49,13 +49,17 @@ make uninstall taste                                         # 한 항목 제거
   - `DRY_RUN=1` 은 지울 경로만 표시한다. 설치되어 있지 않으면 "설치되지 않음" 으로 끝난다(exit 0).
   - codex 와 opencode 는 `~/.agents/skills` 를 공유하므로 한쪽만 지정해도 둘 다에서 사라진다(출력에 표시).
   - 제거는 `skills@1.10.0 remove -g` 로 해서 CLI 의 `~/.agents/.skill-lock.json` 과 어긋나지 않는다.
-- **업데이트**: [docs/review.md](docs/review.md) 절차로 새 SHA 를 검토해 `skills.json` 에 반영 →
-  `make uninstall <ID>` → `make install`. 제거하지 않으면 내용이 달라 충돌로 실패한다(의도된 동작).
+    단, `~/.agents/skills` 설치본을 남기는 경우(claude-code/hermes-agent 만 지정)는 CLI 없이 해당 폴더만 지운다.
+  - `FORCE=1` 은 make 명령줄에 줄 때만 유효하다 (환경 변수는 무시).
+- **업데이트**: [docs/review.md](docs/review.md) 절차로 새 SHA 를 검토해 `skills.json` 에 반영한다.
+  사용자는 새 `skills.json` 을 받기 **전에** `make uninstall <ID>` → 받은 뒤 `make install`.
+  이미 받았다면 기존 설치본이 새 SHA 와 달라 `make uninstall <ID> FORCE=1` 이 필요하다 (직접 수정한 내용도 삭제).
+  제거하지 않으면 내용이 달라 충돌로 실패한다(의도된 동작).
 - **재현**: 다른 checkout/머신에서 같은 `skills.json` 커밋으로 `make install` 을 실행한다. 설치 내용은 SHA 로 결정된다.
   CLI 의 `~/.agents/.skill-lock.json` 은 임시 checkout 경로를 출처로 기록하므로
   `npx skills update` 로는 복원되지 않는다. 복원 경로는 `make install` 이다.
-- **롤백**: `skills.json` 을 이전 SHA 커밋으로 되돌린다 (`git revert <commit>` 또는
-  `git checkout <old-commit> -- skills.json`) → `make uninstall <ID>` → `make install`.
+- **롤백**: `make uninstall <ID>` → `skills.json` 을 이전 SHA 커밋으로 되돌린다 (`git revert <commit>` 또는
+  `git checkout <old-commit> -- skills.json`) → `make install`.
 
 ## 새 스킬 저장소 추가 (`make add`)
 

@@ -81,6 +81,8 @@ function withPinned(e, fn) {
 }
 
 function install(one) {
+  // old project-scope invocations must not silently turn into a user-wide install
+  if (args.TARGET_DIR || (args.SCOPE && args.SCOPE !== 'global')) fail('프로젝트 범위 설치는 지원하지 않습니다 (TARGET_DIR/SCOPE 없이 실행하면 사용자 범위에 설치)', 2);
   const skills = manifest();
   const agents = selectAgents();
   const cwd = homedir();
@@ -125,7 +127,7 @@ function install(one) {
           else conflicts.push(target);
         }
         if (conflicts.length) {
-          throw new Error(`같은 이름의 다른 내용 스킬이 이미 있습니다 — 덮어쓰지 않습니다: ${conflicts.join(', ')}. 제거(make uninstall ${e.id} FORCE=1) 후 재실행하세요`);
+          throw new Error(`같은 이름의 다른 내용 스킬이 이미 있습니다 — 덮어쓰지 않습니다: ${conflicts.join(', ')}. 제거(make uninstall ${e.id} FORCE=1 — 직접 수정한 내용도 삭제되니 먼저 확인/백업) 후 재실행하세요`);
         }
         if (todo.length) {
           const r = run(cli, cliArgs(src, todo), { cwd, env: cliEnv(), stdio: 'inherit' });
@@ -153,6 +155,8 @@ function uninstall() {
   if (ids.length !== 1) fail('사용법: make uninstall <ID> [AGENTS=...] [FORCE=1] [DRY_RUN=1]  (ID: make list 의 ID 열, 하나만)', 2);
   const e = manifest().find((s) => s.id === ids[0]);
   if (!e) fail(`매니페스트에 없는 id: ${ids[0]} (make list 참고)`, 2);
+  // an explicitly empty AGENTS= must not widen a delete to every agent
+  if (rest.includes('AGENTS=')) fail('AGENTS 가 비어 있습니다 (전체 제거는 AGENTS 를 빼고 실행)', 2);
   let agents = selectAgents();
   const shared = ['codex', 'opencode'];
   if (agents.some((a) => shared.includes(a))) {
@@ -173,9 +177,14 @@ function uninstall() {
       const modified = withPinned(e, (src) => present.filter((t) => !existsSync(t) || !sameTree(src, t)));
       if (modified.length) throw new Error(`고정 SHA 내용과 다른 설치본은 삭제하지 않습니다: ${modified.join(', ')} (삭제하려면 FORCE=1)`);
     }
-    // the pinned CLI keeps ~/.agents/.skill-lock.json in step with the install
-    const r = run(command('CLI'), ['remove', e.skill, '-g', '-a', ...agents, '-y'], { cwd: homedir(), env: cliEnv(), stdio: 'inherit' });
-    if (r.code !== 0) throw new Error(`skills CLI 실패 (exit ${r.code}): ${r.stderr.trim()}`);
+    // The CLI may also delete an unselected ~/.agents/skills copy (never checked above), so it is
+    // not called while that copy has to stay; its lock entry then stays valid too.
+    const sharedDir = join(agentSkillsDir('codex'), e.skill);
+    if (targets.includes(sharedDir) || !lstatSync(sharedDir, { throwIfNoEntry: false })) {
+      // the pinned CLI keeps ~/.agents/.skill-lock.json in step with the install
+      const r = run(command('CLI'), ['remove', e.skill, '-g', '-a', ...agents, '-y'], { cwd: homedir(), env: cliEnv(), stdio: 'inherit' });
+      if (r.code !== 0) throw new Error(`skills CLI 실패 (exit ${r.code}): ${r.stderr.trim()}`);
+    }
     // shortcut: the CLI keeps a shared dir another detected agent still uses; the checked copy is removed here instead.
     for (const t of present) if (lstatSync(t, { throwIfNoEntry: false })) removeDir(t);
     const left = present.filter((t) => lstatSync(t, { throwIfNoEntry: false }));

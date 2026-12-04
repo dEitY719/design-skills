@@ -8,7 +8,8 @@ q = $(1)='$(subst ','\'',$(value $(1)))'
 # APPLY (and DRY_RUN for add) count only when typed on the make command line, never from the environment.
 cmdline = $(if $(filter command line,$(origin $(1))),$(call q,$(1)),$(1)=)
 
-INSTALL_ARGS = $(call q,AGENTS) $(call q,SKILL) $(call q,DRY_RUN)
+# TARGET_DIR/SCOPE are passed only so that a typed (no longer supported) project install is rejected.
+INSTALL_ARGS = $(call q,AGENTS) $(call q,SKILL) $(call q,DRY_RUN) $(call cmdline,TARGET_DIR) $(call cmdline,SCOPE)
 
 # make uninstall <ID>: the words after "uninstall" are its argument, never make targets
 # (even an ID named list or test), so the other rules are not defined in that case.
@@ -16,9 +17,11 @@ ifeq (uninstall,$(firstword $(MAKECMDGOALS)))
 UNINSTALL_ID := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
 
 uninstall:
-	@$(NODE) scripts/catalog.mjs uninstall $(call q,UNINSTALL_ID) $(call q,AGENTS) $(call q,FORCE) $(call q,DRY_RUN)
+	@$(NODE) scripts/catalog.mjs uninstall $(call q,UNINSTALL_ID) $(call q,AGENTS) $(call cmdline,FORCE) $(call q,DRY_RUN)
 
-%:
+# explicit phony no-op targets: a match-anything %: rule skips IDs with a known suffix (x.sh, x.c)
+.PHONY: uninstall $(UNINSTALL_ID)
+$(filter-out uninstall,$(UNINSTALL_ID)):
 	@:
 else
 .PHONY: help list install install-one uninstall check check-offline add test
@@ -45,7 +48,7 @@ design-skills — 디자인 스킬 fork 카탈로그 (skills.json) 와 멀티 �
   DRY_RUN=1   대상 경로, fork/SHA/skill, 에이전트, 실행할 명령 (uninstall: 지울 경로) 만 표시 (변경 없음)
   FORCE=1     uninstall: 고정 SHA 와 내용이 다른(수정된) 설치본도 삭제
   REPO, APPLY=1, ID  make add 용 (ID: id 충돌 시 다른 id 지정)
-              APPLY=1 (add 의 DRY_RUN 도) 은 make 명령줄에 줄 때만 유효 (환경 변수는 무시)
+              APPLY=1, FORCE=1 (add 의 DRY_RUN 도) 은 make 명령줄에 줄 때만 유효 (환경 변수는 무시)
 
 예: 미리보기 -> 선택 -> 적용 -> 검토 -> 설치
   make add REPO=https://github.com/OWNER/xxx-design.git
@@ -55,7 +58,7 @@ design-skills — 디자인 스킬 fork 카탈로그 (skills.json) 와 멀티 �
   make install-one SKILL=xxx-design
 
 설치 위치: ~/.claude/skills (CLAUDE_CONFIG_DIR), ~/.agents/skills, ~/.hermes/skills (HERMES_HOME).
-실패 복구: 설치 충돌은 덮어쓰지 않음 -> make uninstall <id> FORCE=1 후 재실행.
+실패 복구: 설치 충돌은 덮어쓰지 않음 -> 내용 확인/백업 후 make uninstall <id> FORCE=1, 재실행.
   add 가 fork 생성 뒤 실패하면 fork 는 남김 -> 출력된 명령으로 재실행 (기존 fork 재사용).
 endef
 export HELP
