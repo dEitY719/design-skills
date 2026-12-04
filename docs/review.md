@@ -31,16 +31,17 @@ fork 에 자체 변경을 넣지 않는다 (원본 수정 배포는 범위 밖).
 3. `review` 를 `{"status": "approved", "reviewed_at": "YYYY-MM-DD", "notes": "<검토 요약>"}` 로 변경
    (pending 항목 승인도 같은 방식)
 4. `make check` 통과 확인 → PR 로 리뷰 후 머지
-5. 사용자: 기존 설치 제거 → `make install` (내용이 다른 스킬은 덮어쓰지 않으므로 제거가 필요)
+5. 사용자: 머지분을 받기 **전에** `make uninstall <ID>` → 받은 뒤 `make install` (내용이 다른 스킬은 덮어쓰지 않으므로 제거가 필요).
+   이미 받았다면 `make uninstall <ID> FORCE=1` (직접 수정한 내용도 삭제)
 
 ## 4. 롤백
 
 ```bash
+make uninstall <ID>                          # 되돌리기 전에: 현재 설치본이 지금 매니페스트 SHA 와 같아야 FORCE=1 없이 지워진다
 git log --oneline -- skills.json             # 이전 SHA 커밋 찾기
 git revert <SHA 를 바꾼 커밋>                 # 또는: git checkout <이전 커밋> -- skills.json
 make check
-(cd <TARGET_DIR> && npx -y skills@1.10.0 remove <skill-name> -y)   # 서브셸: make 는 이 저장소에서 실행
-make install TARGET_DIR=<TARGET_DIR>
+make install
 ```
 
 이전 SHA 는 fork 에 남아 있어야 한다. fork 에서 force-push 나 브랜치 삭제를 하지 않는다.

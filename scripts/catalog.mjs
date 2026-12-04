@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// list | install | install-one | check — driven by the manifest (skills.json).
-import { existsSync, lstatSync, statSync } from 'node:fs';
+// list | install | install-one | uninstall | check — driven by the manifest (skills.json).
+// Install and uninstall always target the user (global) scope: skills CLI -g, run from HOME.
+import { existsSync, lstatSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { isAbsolute, join } from 'node:path';
+import { join } from 'node:path';
 import {
   AGENTS, agentSkillsDir, checkoutAt, command, loadManifest, manifestPath, parseArgs,
   removeDir, run, sameTree, tempDir, validateManifest, verifySkill,
@@ -56,20 +57,41 @@ function check() {
   if (failed) fail(`${failed}개 항목 검증 실패`);
 }
 
-function install(one) {
-  const skills = manifest();
-  const scope = args.SCOPE ?? 'project';
-  if (!['project', 'global'].includes(scope)) fail(`SCOPE 는 project|global 이어야 합니다: ${scope}`, 2);
+function selectAgents() {
   const agents = [...new Set((args.AGENTS ?? AGENTS.join(' ')).split(/[\s,]+/).filter(Boolean))];
   const unknown = agents.filter((a) => !AGENTS.includes(a));
   if (unknown.length || !agents.length) fail(`AGENTS 는 ${AGENTS.join(' ')} 중에서 고릅니다: ${unknown.join(' ') || '(비어 있음)'}`, 2);
-  let cwd = homedir();
-  if (scope === 'project') {
-    cwd = args.TARGET_DIR;
-    if (!cwd) fail('SCOPE=project 는 TARGET_DIR=<대상 프로젝트 절대 경로> 가 필요합니다 (사용자 범위는 SCOPE=global 명시)', 2);
-    if (!isAbsolute(cwd)) fail(`TARGET_DIR 는 절대 경로여야 합니다: ${cwd}`, 2);
-    if (!existsSync(cwd) || !statSync(cwd).isDirectory()) fail(`TARGET_DIR 디렉터리가 없습니다: ${cwd}`, 2);
+  return agents;
+}
+
+const flag = (k) => Boolean(args[k] && args[k] !== '0');
+const exists = (p) => Boolean(lstatSync(p, { throwIfNoEntry: false })); // true for a dangling symlink too
+
+// Runs the pinned skills CLI from HOME (user scope) with telemetry off; throws on failure.
+function runCli(cliArgs) {
+  const r = run(command('CLI'), cliArgs, { cwd: homedir(), env: { ...process.env, DO_NOT_TRACK: '1', DISABLE_TELEMETRY: '1' }, stdio: 'inherit' });
+  if (r.code !== 0) throw new Error(`skills CLI 실패 (exit ${r.code}): ${r.stderr.trim()}`);
+}
+
+// Checks out the pinned SHA, verifies it, and passes the skill directory to fn.
+function withPinned(e, fn) {
+  const dir = tempDir();
+  try {
+    checkoutAt(e.fork, e.sha, dir);
+    const src = verifySkill(dir, e);
+    removeDir(join(dir, '.git')); // HEAD already verified; keeps git metadata out of root-level skills
+    return fn(src);
+  } finally {
+    removeDir(dir);
   }
+}
+
+function install(one) {
+  // old project-scope invocations must not silently turn into a user-wide install
+  if (args.TARGET_DIR || (args.SCOPE && args.SCOPE !== 'global')) fail('프로젝트 범위 설치는 지원하지 않습니다 (TARGET_DIR/SCOPE 없이 실행하면 사용자 범위에 설치)', 2);
+  const skills = manifest();
+  const agents = selectAgents();
+  const cwd = homedir();
 
   let selected = skills;
   if (one) {
@@ -82,18 +104,16 @@ function install(one) {
   const pending = selected.filter((e) => e.review.status !== 'approved');
   selected = selected.filter((e) => e.review.status === 'approved');
 
-  const dry = Boolean(args.DRY_RUN && args.DRY_RUN !== '0');
+  const dry = flag('DRY_RUN');
   const cli = command('CLI');
-  const cliEnv = { ...process.env, DO_NOT_TRACK: '1', DISABLE_TELEMETRY: '1' };
-  const where = scope === 'project' ? `TARGET_DIR=${cwd}` : `SCOPE=global (HOME=${cwd})`;
-  console.log(`${dry ? '[DRY_RUN] ' : ''}설치 대상: ${where}`);
+  console.log(`${dry ? '[DRY_RUN] ' : ''}설치 대상: 사용자 범위 (HOME=${cwd})`);
   console.log(`에이전트: ${agents.join(' ')}`);
   for (const e of pending) console.log(`SKIP  ${e.id}: review.status=${e.review.status} (승인 전 설치 제외)`);
 
   const results = [];
   for (const e of selected) {
-    const targetOf = (a) => join(agentSkillsDir(a, scope, cwd), e.skill);
-    const cliArgs = (src, as) => ['add', src, '--skill', e.skill, '-a', ...as, ...(scope === 'global' ? ['-g'] : []), '-y', '--copy'];
+    const targetOf = (a) => join(agentSkillsDir(a), e.skill);
+    const cliArgs = (src, as) => ['add', src, '--skill', e.skill, '-a', ...as, '-g', '-y', '--copy'];
     console.log(`\n== ${e.id}: ${e.skill}\n   fork ${e.fork} @ ${e.sha} (path ${e.path})`);
     for (const a of agents) console.log(`   ${a} -> ${targetOf(a)}`);
     if (dry) {
@@ -101,34 +121,29 @@ function install(one) {
       console.log(`   $ (cd ${cwd} && DO_NOT_TRACK=1 DISABLE_TELEMETRY=1 ${[...cli, ...cliArgs(`<checkout>/${e.path}`, agents)].join(' ')})`);
       continue;
     }
-    const dir = tempDir();
     try {
-      checkoutAt(e.fork, e.sha, dir);
-      const src = verifySkill(dir, e);
-      removeDir(join(dir, '.git')); // HEAD already verified; keeps git metadata out of root-level skills
-      const todo = [];
-      const conflicts = [];
-      for (const a of agents) {
-        const target = targetOf(a);
-        if (!lstatSync(target, { throwIfNoEntry: false })) todo.push(a);
-        // a dangling symlink is a conflict, not a free slot
-        else if (existsSync(target) && sameTree(src, target)) console.log(`   ${a}: 이미 설치됨 (같은 SHA 내용) — 건너뜀`);
-        else conflicts.push(target);
-      }
-      if (conflicts.length) {
-        throw new Error(`같은 이름의 다른 내용 스킬이 이미 있습니다 — 덮어쓰지 않습니다: ${conflicts.join(', ')}. 제거(npx skills remove) 후 재실행하세요`);
-      }
-      if (todo.length) {
-        const r = run(cli, cliArgs(src, todo), { cwd, env: cliEnv, stdio: 'inherit' });
-        if (r.code !== 0) throw new Error(`skills CLI 실패 (exit ${r.code}): ${r.stderr.trim()}`);
-        const broken = todo.map(targetOf).filter((t) => !existsSync(t) || !sameTree(src, t));
-        if (broken.length) throw new Error(`설치 결과가 고정 SHA 내용과 다릅니다: ${broken.join(', ')}`);
-      }
-      results.push([e.id, true, todo.length ? `설치: ${todo.join(' ')}` : '이미 설치됨']);
+      withPinned(e, (src) => {
+        const todo = [];
+        const conflicts = [];
+        for (const a of agents) {
+          const target = targetOf(a);
+          if (!exists(target)) todo.push(a);
+          // a dangling symlink is a conflict, not a free slot
+          else if (existsSync(target) && sameTree(src, target)) console.log(`   ${a}: 이미 설치됨 (같은 SHA 내용) — 건너뜀`);
+          else conflicts.push(target);
+        }
+        if (conflicts.length) {
+          throw new Error(`같은 이름의 다른 내용 스킬이 이미 있습니다 — 덮어쓰지 않습니다: ${conflicts.join(', ')}. 제거(make uninstall ${e.id} FORCE=1 — 직접 수정한 내용도 삭제되니 먼저 확인/백업) 후 재실행하세요`);
+        }
+        if (todo.length) {
+          runCli(cliArgs(src, todo));
+          const broken = todo.map(targetOf).filter((t) => !existsSync(t) || !sameTree(src, t));
+          if (broken.length) throw new Error(`설치 결과가 고정 SHA 내용과 다릅니다: ${broken.join(', ')}`);
+        }
+        results.push([e.id, true, todo.length ? `설치: ${todo.join(' ')}` : '이미 설치됨']);
+      });
     } catch (err) {
       results.push([e.id, false, err.message]);
-    } finally {
-      removeDir(dir);
     }
   }
   if (dry) return console.log('\n[DRY_RUN] 변경 없음.');
@@ -139,6 +154,52 @@ function install(one) {
   if (failed) fail(`${failed}/${results.length}개 항목 실패`);
 }
 
-const commands = { list, check, install: () => install(false), 'install-one': () => install(true) };
+// make uninstall <ID>: removes one manifest entry's skill folder (pending entries too).
+function uninstall() {
+  const ids = (args.UNINSTALL_ID ?? '').split(/\s+/).filter(Boolean);
+  if (ids.length !== 1) fail('사용법: make uninstall <ID> [AGENTS=...] [FORCE=1] [DRY_RUN=1]  (ID: make list 의 ID 열, 하나만)', 2);
+  const e = manifest().find((s) => s.id === ids[0]);
+  if (!e) fail(`매니페스트에 없는 id: ${ids[0]} (make list 참고)`, 2);
+  // an explicitly empty AGENTS= must not widen a delete to every agent
+  if (rest.includes('AGENTS=')) fail('AGENTS 가 비어 있습니다 (전체 제거는 AGENTS 를 빼고 실행)', 2);
+  let agents = selectAgents();
+  const shared = ['codex', 'opencode'];
+  if (agents.some((a) => shared.includes(a))) {
+    agents = [...new Set([...agents, ...shared])];
+    console.log('참고: codex 와 opencode 는 ~/.agents/skills 를 공유합니다 — 둘 다에서 제거됩니다');
+  }
+  const dry = flag('DRY_RUN');
+  const targets = [...new Set(agents.map((a) => join(agentSkillsDir(a), e.skill)))];
+  const present = targets.filter(exists);
+  console.log(`${dry ? '[DRY_RUN] ' : ''}== ${e.id}: ${e.skill}  (에이전트: ${agents.join(' ')})`);
+  if (!present.length) return console.log(`설치되지 않음: ${targets.join(', ')}`);
+  for (const t of present) console.log(`   삭제 대상: ${t}`);
+  if (dry) return console.log('\n[DRY_RUN] 변경 없음.');
+
+  try {
+    if (!flag('FORCE')) {
+      // a dangling symlink or edited copy counts as modified
+      const modified = withPinned(e, (src) => present.filter((t) => !existsSync(t) || !sameTree(src, t)));
+      if (modified.length) throw new Error(`고정 SHA 내용과 다른 설치본은 삭제하지 않습니다: ${modified.join(', ')} (삭제하려면 FORCE=1)`);
+    }
+    // The CLI may also delete an unselected ~/.agents/skills copy (never checked above), so it is
+    // not called while that copy has to stay; its lock entry then stays valid too.
+    const sharedDir = join(agentSkillsDir('codex'), e.skill);
+    if (targets.includes(sharedDir) || !exists(sharedDir)) {
+      // the pinned CLI keeps ~/.agents/.skill-lock.json in step with the install
+      runCli(['remove', e.skill, '-g', '-a', ...agents, '-y']);
+    }
+    // shortcut: the CLI keeps a shared dir another detected agent still uses; the checked copy is removed here instead.
+    for (const t of present) if (exists(t)) removeDir(t);
+    const left = present.filter(exists);
+    if (left.length) throw new Error(`제거되지 않은 경로: ${left.join(', ')}`);
+  } catch (err) {
+    console.log(`FAIL  ${e.id}: ${err.message}`);
+    fail(`${e.id} 제거 실패`);
+  }
+  console.log(`OK    ${e.id}: 제거 (${present.join(', ')})`);
+}
+
+const commands = { list, check, install: () => install(false), 'install-one': () => install(true), uninstall };
 if (!commands[cmd]) fail(`사용법: catalog.mjs <${Object.keys(commands).join('|')}> [KEY=VALUE...]`, 2);
 commands[cmd]();

@@ -149,9 +149,8 @@ export function verifySkill(checkout, entry) {
   return dir;
 }
 
-// Where skills@1.10.0 puts a skill for each agent (verified; see docs/compatibility.md).
-export function agentSkillsDir(agent, scope, targetDir) {
-  if (scope === 'project') return join(targetDir, { 'claude-code': '.claude', 'hermes-agent': '.hermes' }[agent] ?? '.agents', 'skills');
+// Where skills@1.10.0 -g puts a skill for each agent (verified; see docs/compatibility.md).
+export function agentSkillsDir(agent) {
   const home = homedir();
   if (agent === 'claude-code') return join(process.env.CLAUDE_CONFIG_DIR?.trim() || join(home, '.claude'), 'skills');
   if (agent === 'hermes-agent') return join(process.env.HERMES_HOME?.trim() || join(home, '.hermes'), 'skills');

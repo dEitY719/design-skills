@@ -18,13 +18,14 @@ git submodule 은 쓰지 않는다.
 ```bash
 git clone https://github.com/dEitY719/design-skills && cd design-skills
 make list                                                    # 항목과 검토 상태
-make install TARGET_DIR=/abs/path/to/project DRY_RUN=1       # 계획만 표시
-make install TARGET_DIR=/abs/path/to/project                 # 승인된 스킬 전부, 네 하네스
-make install-one TARGET_DIR=/abs/path/to/project SKILL=taste AGENTS='claude-code codex'
-make install SCOPE=global AGENTS=claude-code                 # 사용자 범위 (명시할 때만)
+make install DRY_RUN=1                                       # 계획만 표시
+make install                                                 # 승인된 스킬 전부, 네 하네스
+make install-one SKILL=taste AGENTS='claude-code codex'      # 한 항목만
+make uninstall taste                                         # 한 항목 제거
 ```
 
-- `TARGET_DIR` 은 절대 경로, CLI 는 그 디렉터리에서 실행된다. `AGENTS` 기본값은 네 개 전부.
+- 설치는 항상 사용자 범위다 (CLI `-g`, 홈 디렉터리에서 실행). 프로젝트 범위 설치는 지원하지 않는다.
+  `AGENTS` 기본값은 네 개 전부.
 - `review.status=approved` 항목만 설치한다. `pending` 은 SKIP 으로 표시되고, `install-one` 으로 지정하면 실패한다.
 - 각 항목마다 fork 를 SHA 로 shallow fetch 하고 `git rev-parse HEAD` 가 매니페스트 SHA 와 같은지 확인한다.
   fetch 실패나 SHA 불일치는 그 항목을 실패시킨다. 최신 branch 로 대체하지 않는다.
@@ -34,23 +35,31 @@ make install SCOPE=global AGENTS=claude-code                 # 사용자 범위 
 
 설치 위치 (skills@1.10.0, 검증 기록: [docs/compatibility.md](docs/compatibility.md)):
 
-| agent | project (`TARGET_DIR` 기준) | global |
-|---|---|---|
-| claude-code | `.claude/skills/<name>` | `${CLAUDE_CONFIG_DIR:-~/.claude}/skills/<name>` |
-| codex, opencode | `.agents/skills/<name>` (공유) | `~/.agents/skills/<name>` |
-| hermes-agent | `.hermes/skills/<name>` | `${HERMES_HOME:-~/.hermes}/skills/<name>` |
+| agent | 위치 |
+|---|---|
+| claude-code | `${CLAUDE_CONFIG_DIR:-~/.claude}/skills/<name>` |
+| codex, opencode | `~/.agents/skills/<name>` (공유) |
+| hermes-agent | `${HERMES_HOME:-~/.hermes}/skills/<name>` |
 
 ## 제거 · 업데이트 · 재현 · 롤백
 
-- **제거**: `cd <TARGET_DIR> && npx -y skills@1.10.0 remove <skill-name> -y` (global 은 `-g`).
-  디렉터리를 직접 지워도 된다.
-- **업데이트**: [docs/review.md](docs/review.md) 절차로 새 SHA 를 검토해 `skills.json` 에 반영 →
-  기존 설치 제거 → `make install`. 제거하지 않으면 내용이 달라 충돌로 실패한다(의도된 동작).
+- **제거**: `make uninstall <ID>` (`<ID>` 는 `make list` 의 ID 열, 한 번에 하나. pending 항목도 가능).
+  예: `make uninstall taste` → `design-taste-frontend` 폴더를 선택한 에이전트(기본 네 개)에서 제거한다.
+  - 설치본이 고정 SHA 내용과 다르면(직접 수정함) 삭제하지 않고 실패한다. 그래도 지우려면 `FORCE=1`.
+  - `DRY_RUN=1` 은 지울 경로만 표시한다. 설치되어 있지 않으면 "설치되지 않음" 으로 끝난다(exit 0).
+  - codex 와 opencode 는 `~/.agents/skills` 를 공유하므로 한쪽만 지정해도 둘 다에서 사라진다(출력에 표시).
+  - 제거는 `skills@1.10.0 remove -g` 로 해서 CLI 의 `~/.agents/.skill-lock.json` 과 어긋나지 않는다.
+    단, `~/.agents/skills` 설치본을 남기는 경우(claude-code/hermes-agent 만 지정)는 CLI 없이 해당 폴더만 지운다.
+  - `FORCE=1` 은 make 명령줄에 줄 때만 유효하다 (환경 변수는 무시).
+- **업데이트**: [docs/review.md](docs/review.md) 절차로 새 SHA 를 검토해 `skills.json` 에 반영한다.
+  사용자는 새 `skills.json` 을 받기 **전에** `make uninstall <ID>` → 받은 뒤 `make install`.
+  이미 받았다면 기존 설치본이 새 SHA 와 달라 `make uninstall <ID> FORCE=1` 이 필요하다 (직접 수정한 내용도 삭제).
+  제거하지 않으면 내용이 달라 충돌로 실패한다(의도된 동작).
 - **재현**: 다른 checkout/머신에서 같은 `skills.json` 커밋으로 `make install` 을 실행한다. 설치 내용은 SHA 로 결정된다.
-  CLI 가 대상에 쓰는 `skills-lock.json` 은 `sourceType: "local"` 과 임시 checkout 경로를 기록하므로
-  임시 디렉터리가 사라진 뒤 `npx skills install` 로는 복원되지 않는다. 복원 경로는 `make install` 이다.
-- **롤백**: `skills.json` 을 이전 SHA 커밋으로 되돌린다 (`git revert <commit>` 또는
-  `git checkout <old-commit> -- skills.json`) → 기존 설치 제거 → `make install`.
+  CLI 의 `~/.agents/.skill-lock.json` 은 임시 checkout 경로를 출처로 기록하므로
+  `npx skills update` 로는 복원되지 않는다. 복원 경로는 `make install` 이다.
+- **롤백**: `make uninstall <ID>` → `skills.json` 을 이전 SHA 커밋으로 되돌린다 (`git revert <commit>` 또는
+  `git checkout <old-commit> -- skills.json`) → `make install`.
 
 ## 새 스킬 저장소 추가 (`make add`)
 
@@ -60,7 +69,7 @@ make install SCOPE=global AGENTS=claude-code                 # 사용자 범위 
 make add REPO=https://github.com/OWNER/xxx-design.git                         # 1. 읽기 전용 미리보기
 make add REPO=https://github.com/OWNER/xxx-design.git SKILL=xxx-design APPLY=1 # 2-3. 선택 + 적용
 # 4. docs/review.md 로 검토 후 skills.json 의 review.status 를 approved 로 바꿔 커밋
-make install-one TARGET_DIR=/abs/path/to/project SKILL=xxx-design             # 5. 설치
+make install-one SKILL=xxx-design                                              # 5. 설치
 ```
 
 - 미리보기: upstream 메타데이터, 기본 브랜치 HEAD SHA, 라이선스, 발견된 `SKILL.md` 이름/경로,
@@ -109,7 +118,7 @@ baseline-ui 는 ibelick/ui-skills 에서 ibelick/skills 로 이동했다 (ui-ski
 
 ```bash
 make test                 # = npm test, 오프라인 (가짜 gh / skills CLI, 로컬 bare git repo)
-E2E=1 npm test            # 실제 skills@1.10.0 + 실제 fork, 임시 프로젝트 + 격리 HOME
+E2E=1 npm test            # 실제 skills@1.10.0 + 실제 fork, 격리 HOME (설치 + 제거)
 make check                # 네트워크: 각 SHA 의 SKILL.md/LICENSE 확인
 ```
 
