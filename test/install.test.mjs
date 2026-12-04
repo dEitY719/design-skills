@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { entry, sandbox, skillRepo } from './helpers.mjs';
 
@@ -49,6 +49,18 @@ test('existing skill with different content is preserved and the item fails', ()
   assert.equal(r.code, 1, r.out);
   assert.match(r.out, /덮어쓰지 않습니다/);
   assert.equal(readFileSync(join(mine, 'SKILL.md'), 'utf8'), 'mine');
+  assert.equal(s.cliCalls().length, 0);
+});
+
+test('a dangling symlink at the target is preserved; install rejects SKILL', () => {
+  const s = sandbox([skillRepo('one', 'one-skill')]);
+  const mine = join(s.project, '.claude', 'skills', 'one-skill');
+  mkdirSync(join(s.project, '.claude', 'skills'), { recursive: true });
+  symlinkSync('/nonexistent/skill', mine);
+  const r = s.run('catalog.mjs', 'install', `TARGET_DIR=${s.project}`);
+  assert.equal(r.code, 1, r.out);
+  assert.equal(readlinkSync(mine), '/nonexistent/skill');
+  assert.equal(s.run('catalog.mjs', 'install', `TARGET_DIR=${s.project}`, 'SKILL=one').code, 2);
   assert.equal(s.cliCalls().length, 0);
 });
 

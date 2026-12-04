@@ -9,7 +9,7 @@ export const AGENTS = ['claude-code', 'codex', 'opencode', 'hermes-agent'];
 export const CLI_PIN = 'skills@1.10.0';
 export const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 export const SHA_RE = /^[0-9a-f]{40}$/;
-const NAME_RE = /^[a-z0-9][a-z0-9._-]*$/;
+export const NAME_RE = /^[a-z0-9][a-z0-9._-]*$/;
 const COMPAT = ['unverified', 'ok', 'fail'];
 
 export const manifestPath = () => process.env.DESIGN_SKILLS_MANIFEST || join(ROOT, 'skills.json');
@@ -58,7 +58,7 @@ export function validateManifest(data) {
     if (e.skill && !NAME_RE.test(e.skill)) bad(`skill 형식 오류: ${e.skill}`);
     if (e.sha && !SHA_RE.test(e.sha)) bad(`sha 는 40자리 소문자 hex 여야 합니다: ${e.sha}`);
     for (const k of ['upstream', 'fork']) if (e[k] && !/^(https|file):\/\//.test(e[k])) bad(`${k} URL 은 https:// 여야 합니다: ${e[k]}`);
-    if (e.path && (isAbsolute(e.path) || normalize(e.path).startsWith('..'))) bad(`path 는 저장소 내부 상대 경로여야 합니다: ${e.path}`);
+    if (typeof e.path === 'string' && (isAbsolute(e.path) ||normalize(e.path).startsWith('..'))) bad(`path 는 저장소 내부 상대 경로여야 합니다: ${e.path}`);
     if (!['approved', 'pending'].includes(e.review?.status)) bad('review.status 는 approved|pending 이어야 합니다');
     if (e.review?.status === 'approved' && !e.review.reviewed_at) bad('approved 항목은 review.reviewed_at 이 필요합니다');
     for (const a of AGENTS) if (!COMPAT.includes(e.compat?.[a]?.status)) bad(`compat.${a}.status 는 ${COMPAT.join('|')} 이어야 합니다`);
@@ -94,7 +94,8 @@ export function checkoutAt(url, sha, dir) {
     ['git checkout', [...hooksOff, 'checkout', '-q', '--detach', 'FETCH_HEAD']],
   ];
   for (const [label, args] of steps) {
-    const r = run(git, args);
+    // No terminal prompt: a missing/private repo must fail the item, not hang on a username question.
+    const r = run(git, args, { env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
     if (r.code !== 0) throw new Error(`${label} 실패: ${(r.stderr || r.stdout).trim()}`);
   }
   const head = run(git, ['-C', dir, 'rev-parse', 'HEAD']).stdout.trim();
@@ -103,7 +104,7 @@ export function checkoutAt(url, sha, dir) {
 
 export function skillName(skillMd) {
   const fm = readFileSync(skillMd, 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  return fm?.[1].match(/^name:\s*["']?([^"'\r\n]+?)["']?\s*$/m)?.[1] ?? null;
+  return fm?.[1].match(/^name:[ \t]*["']?([^"'\r\n]+?)["']?[ \t\r]*$/m)?.[1] ?? null;
 }
 
 export function findLicense(...dirs) {

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // list | install | install-one | check — driven by the manifest (skills.json).
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import {
@@ -78,7 +78,7 @@ function install(one) {
     if (!e) fail(`매니페스트에 없는 id: ${args.SKILL}`, 2);
     if (e.review.status !== 'approved') fail(`${e.id} 는 review.status=${e.review.status} 입니다. 검토 승인(approved) 전에는 설치하지 않습니다 (docs/review.md)`);
     selected = [e];
-  }
+  } else if (args.SKILL) fail('install 은 SKILL 을 받지 않습니다 (한 항목만 설치: install-one SKILL=<id>)', 2);
   const pending = selected.filter((e) => e.review.status !== 'approved');
   selected = selected.filter((e) => e.review.status === 'approved');
 
@@ -109,8 +109,8 @@ function install(one) {
       const conflicts = [];
       for (const a of agents) {
         const target = join(agentSkillsDir(a, scope, cwd), e.skill);
-        if (!existsSync(target)) todo.push(a);
-        else if (sameTree(src, target)) console.log(`   ${a}: 이미 설치됨 (같은 SHA 내용) — 건너뜀`);
+        if (!lstatSync(target, { throwIfNoEntry: false })) todo.push(a);
+        else if (existsSync(target) && sameTree(src, target)) // a dangling symlink is a conflict, not a free slot console.log(`   ${a}: 이미 설치됨 (같은 SHA 내용) — 건너뜀`);
         else conflicts.push(target);
       }
       if (conflicts.length) {

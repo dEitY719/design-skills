@@ -161,6 +161,25 @@ test('id or skill-name collision with another entry stops without changes', () =
   assert.equal(JSON.parse(idClash.readManifest()).skills[1].id, 'solo2');
 });
 
+test('invalid skill name or ID stops before forking', () => {
+  for (const [files, ...extra] of [[{ 'SKILL.md': skillMd('My Skill'), LICENSE: 'MIT' }], [undefined, 'ID=Bad Id']]) {
+    const { s } = setup(files);
+    const r = s.run('add.mjs', REPO, 'APPLY=1', ...extra);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /형식 오류/);
+    assert.ok(!s.gh().forked);
+  }
+});
+
+test('a redirected (renamed) upstream URL resolves to the canonical repo', () => {
+  const base = setup();
+  const { s } = setup(undefined, { state: { repos: { 'up/old': base.u.repo, 'me/design': forkOf(base.u) } } });
+  const r = s.run('add.mjs', 'REPO=https://github.com/up/old', 'APPLY=1');
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /기존 fork 재사용/);
+  assert.ok(!s.gh().forked);
+});
+
 test('missing license: preview says why, apply does not register', () => {
   const { s } = setup({ 'SKILL.md': skillMd('solo') }, { meta: { license: null } });
   const p = s.run('add.mjs', REPO);

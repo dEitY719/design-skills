@@ -39,7 +39,7 @@ fork 에 자체 변경을 넣지 않는다 (원본 수정 배포는 범위 밖).
 git log --oneline -- skills.json             # 이전 SHA 커밋 찾기
 git revert <SHA 를 바꾼 커밋>                 # 또는: git checkout <이전 커밋> -- skills.json
 make check
-cd <TARGET_DIR> && npx -y skills@1.10.0 remove <skill-name> -y
+(cd <TARGET_DIR> && npx -y skills@1.10.0 remove <skill-name> -y)   # 서브셸: make 는 이 저장소에서 실행
 make install TARGET_DIR=<TARGET_DIR>
 ```
 
