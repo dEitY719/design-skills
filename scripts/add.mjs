@@ -5,7 +5,7 @@ import { readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import {
-  AGENTS, checkoutAt, command, findLicense, loadManifest, manifestPath, parseArgs,
+  AGENTS, NAME_RE, checkoutAt, command, findLicense, loadManifest, manifestPath, parseArgs,
   removeDir, run, skillName, tempDir, validateManifest, writeManifestAtomic,
 } from './lib.mjs';
 
@@ -44,19 +44,20 @@ function discover(root) {
   return found;
 }
 
-async function choose(skills) {
+// listed = every SKILL.md as numbered in the preview; named = the registrable ones.
+async function choose(listed, named) {
   if (args.SKILL) {
-    const hits = skills.filter((s) => s.name === args.SKILL);
-    if (hits.length !== 1) stop(`SKILL=${args.SKILL} ${hits.length ? '이 여러 경로에 있어 모호합니다' : '을 찾을 수 없습니다'}. 정확한 이름: ${skills.map((s) => s.name).join(', ')}`);
+    const hits = named.filter((s) => s.name === args.SKILL);
+    if (hits.length !== 1) stop(`SKILL=${args.SKILL} ${hits.length ? '이 여러 경로에 있어 모호합니다' : '을 찾을 수 없습니다'}. 정확한 이름: ${named.map((s) => s.name).join(', ')}`);
     return hits[0];
   }
-  if (skills.length === 1) return skills[0];
-  if (!process.stdin.isTTY) stop(`스킬이 ${skills.length}개입니다. 비대화형 실행은 SKILL=<정확한 skill name> 이 필요합니다.`);
+  if (named.length === 1) return named[0];
+  if (!process.stdin.isTTY) stop(`스킬이 ${named.length}개입니다. 비대화형 실행은 SKILL=<정확한 skill name> 이 필요합니다.`);
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   const answer = (await rl.question('등록할 skill 번호 또는 정확한 이름: ')).trim();
   rl.close();
-  const pick = skills[Number(answer) - 1] ?? skills.find((s) => s.name === answer);
-  if (!pick || skills.filter((s) => s.name === pick.name).length > 1) stop(`선택이 없거나 모호합니다: ${answer}`);
+  const pick = listed[Number(answer) - 1] ?? named.find((s) => s.name === answer);
+  if (!pick?.name || named.filter((s) => s.name === pick.name).length > 1) stop(`선택이 없거나 모호합니다: ${answer}`);
   return pick;
 }
 
@@ -72,6 +73,10 @@ if (merrors.length) stop(`기존 매니페스트가 유효하지 않습니다:\n
 const up = gh(['api', `repos/${owner}/${repo}`]);
 if (!up.ok) stop(up.why);
 const meta = up.data;
+// Canonical name: REPO may be an old URL of a renamed/transferred repo, which the API redirects.
+const upName = meta.full_name;
+const upRepo = upName.split('/')[1];
+const isUpstream = (name) => name?.toLowerCase() === upName.toLowerCase();
 const branch = meta.default_branch;
 const head = gh(['api', `repos/${owner}/${repo}/commits/${branch}`]);
 if (!head.ok) stop(head.why);
@@ -82,7 +87,7 @@ const login = user.data.login;
 // A fork of this upstream may exist under another name (e.g. ibelick/skills -> dEitY719/ibelick-skills).
 const forks = gh(['repo', 'list', login, '--fork', '--limit', '1000', '--json', 'nameWithOwner,url,parent']);
 if (!forks.ok) stop(forks.why);
-const existingFork = forks.data.find((f) => `${f.parent?.owner?.login}/${f.parent?.name}`.toLowerCase() === `${owner}/${repo}`.toLowerCase());
+const existingFork = forks.data.find((f) => isUpstream(`${f.parent?.owner?.login}/${f.parent?.name}`));
 
 // process.exit skips finally blocks, so temp dirs are removed before any stop().
 function inCheckout(url, fn) {
@@ -107,7 +112,7 @@ say(`upstream:     ${meta.html_url}${meta.fork ? ` (이 저장소도 ${meta.pare
 say(`설명:         ${meta.description ?? '-'}`);
 say(`기본 브랜치:  ${branch} @ ${sha}`);
 say(`라이선스:     ${license ?? `확인 불가 (GitHub: ${meta.license?.spdx_id ?? '없음'}, LICENSE 파일: ${licenseFile ? '있음' : '없음'})`}`);
-say(existingFork ? `기존 fork:    ${existingFork.url} (재사용)` : `예상 fork:    https://github.com/${login}/${repo} (APPLY=1 시 생성)`);
+say(existingFork ? `기존 fork:    ${existingFork.url} (재사용)` : `예상 fork:    https://github.com/${login}/${upRepo} (APPLY=1 시 생성)`);
 say(`발견된 SKILL.md (${skills.length}):`);
 skills.forEach((s, i) => say(`  ${i + 1}. ${s.name ?? '(name 없음)'}  — ${s.path}/SKILL.md`));
 const registered = manifest.skills.filter((e) => norm(e.upstream) === norm(meta.html_url));
@@ -121,7 +126,7 @@ if (!apply) {
 
 const valid = skills.filter((s) => s.name);
 if (!valid.length) stop('SKILL.md(name 포함)를 찾지 못해 등록하지 않습니다.');
-const pick = await choose(valid);
+const pick = await choose(skills, valid);
 const same = registered.find((e) => e.skill === pick.name);
 if (same) {
   say(`\n이미 등록된 항목입니다 — 변경하지 않습니다:\n${JSON.stringify(same, null, 2)}`);
@@ -129,25 +134,29 @@ if (same) {
 }
 if (!license) stop('라이선스를 확인할 수 없어 등록하지 않습니다 (GitHub 라이선스 메타데이터와 LICENSE 파일 모두 필요).');
 const id = args.ID ?? pick.name;
+// Reject what the manifest would reject BEFORE forking: a fork is an external side effect.
+for (const [key, v] of [['skill name', pick.name], ['id', id]]) {
+  if (!NAME_RE.test(v)) stop(`${key} 형식 오류: "${v}" (소문자/숫자로 시작, 소문자 숫자 . _ - 만 허용)${key === 'id' ? ' — ID=<새 id> 로 지정하세요' : ''}`);
+}
 const clash = manifest.skills.find((e) => e.id === id || e.skill === pick.name);
 if (clash) stop(`이름 충돌: 기존 항목 ${clash.id}(${clash.skill}) 와 id 또는 skill name 이 겹칩니다. 자동 변경하지 않습니다.`, 'id 만 겹치면 ID=<새 id> 로 재실행하세요. skill name 충돌은 설치 경로가 겹치므로 등록할 수 없습니다.');
 
 // Fork: reuse only a real fork of this upstream; otherwise create one.
 let created = false;
-let fork = gh(['api', `repos/${existingFork?.nameWithOwner ?? `${login}/${repo}`}`]);
-if (fork.ok && existingFork) {
+let fork = gh(['api', `repos/${existingFork?.nameWithOwner ?? `${login}/${upRepo}`}`]);
+if (fork.ok && (existingFork || isUpstream(fork.data.parent?.full_name))) {
   say(`\n기존 fork 재사용: ${fork.data.html_url}`);
 } else if (fork.ok) {
   const parent = fork.data.parent?.full_name;
   stop(parent
-    ? `${login}/${repo} 는 ${parent} 의 fork 입니다 (기대: ${owner}/${repo}). 임의로 변경하지 않습니다.`
-    : `${login}/${repo} 가 이미 있지만 fork 가 아닙니다. 임의로 변경하지 않습니다.`);
+    ? `${login}/${upRepo} 는 ${parent} 의 fork 입니다 (기대: ${upName}). 임의로 변경하지 않습니다.`
+    : `${login}/${upRepo} 가 이미 있지만 fork 가 아닙니다. 임의로 변경하지 않습니다.`);
 } else if (fork.notFound && !existingFork) {
-  const r = gh(['repo', 'fork', `${owner}/${repo}`, '--clone=false']);
+  const r = gh(['repo', 'fork', upName, '--clone=false']);
   if (!r.ok) stop(`fork 생성 실패: ${r.why}`);
   created = true;
-  say(`\nfork 생성됨 (GitHub 에 남는 외부 변경): https://github.com/${login}/${repo}`);
-  for (let i = 0; i < 10 && !(fork = gh(['api', `repos/${login}/${repo}`])).ok; i++) await new Promise((r) => setTimeout(r, 2000));
+  say(`\nfork 생성됨 (GitHub 에 남는 외부 변경): https://github.com/${login}/${upRepo}`);
+  for (let i = 0; i < 10 && !(fork = gh(['api', `repos/${login}/${upRepo}`])).ok; i++) await new Promise((r) => setTimeout(r, 2000));
   if (!fork.ok) stop(`생성된 fork 를 조회할 수 없습니다: ${fork.why}`, rerunHint());
 } else stop(fork.why);
 
@@ -159,7 +168,7 @@ function rerunHint() {
 
 // The pinned SHA must be reachable in the fork itself (a stale fork needs: gh repo sync <fork>).
 const inFork = inCheckout(fork.data.clone_url, () => true);
-if (inFork.error) stop(`fork 에서 SHA ${sha} 를 가져올 수 없습니다: ${inFork.error}`, rerunHint() || `fork 를 동기화(gh repo sync ${login}/${repo})한 뒤 재실행하세요.`);
+if (inFork.error) stop(`fork 에서 SHA ${sha} 를 가져올 수 없습니다: ${inFork.error}`, rerunHint() || `fork 를 동기화(gh repo sync ${fork.data.full_name})한 뒤 재실행하세요.`);
 
 const entry = {
   id,
