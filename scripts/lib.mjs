@@ -58,7 +58,7 @@ export function validateManifest(data) {
     if (e.skill && !NAME_RE.test(e.skill)) bad(`skill 형식 오류: ${e.skill}`);
     if (e.sha && !SHA_RE.test(e.sha)) bad(`sha 는 40자리 소문자 hex 여야 합니다: ${e.sha}`);
     for (const k of ['upstream', 'fork']) if (e[k] && !/^(https|file):\/\//.test(e[k])) bad(`${k} URL 은 https:// 여야 합니다: ${e[k]}`);
-    if (typeof e.path === 'string' && (isAbsolute(e.path) ||normalize(e.path).startsWith('..'))) bad(`path 는 저장소 내부 상대 경로여야 합니다: ${e.path}`);
+    if (typeof e.path === 'string' && (isAbsolute(e.path) || normalize(e.path).startsWith('..'))) bad(`path 는 저장소 내부 상대 경로여야 합니다: ${e.path}`);
     if (!['approved', 'pending'].includes(e.review?.status)) bad('review.status 는 approved|pending 이어야 합니다');
     if (e.review?.status === 'approved' && !e.review.reviewed_at) bad('approved 항목은 review.reviewed_at 이 필요합니다');
     for (const a of AGENTS) if (!COMPAT.includes(e.compat?.[a]?.status)) bad(`compat.${a}.status 는 ${COMPAT.join('|')} 이어야 합니다`);

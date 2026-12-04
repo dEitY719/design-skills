@@ -110,7 +110,8 @@ function install(one) {
       for (const a of agents) {
         const target = join(agentSkillsDir(a, scope, cwd), e.skill);
         if (!lstatSync(target, { throwIfNoEntry: false })) todo.push(a);
-        else if (existsSync(target) && sameTree(src, target)) // a dangling symlink is a conflict, not a free slot console.log(`   ${a}: 이미 설치됨 (같은 SHA 내용) — 건너뜀`);
+        // a dangling symlink is a conflict, not a free slot
+        else if (existsSync(target) && sameTree(src, target)) console.log(`   ${a}: 이미 설치됨 (같은 SHA 내용) — 건너뜀`);
         else conflicts.push(target);
       }
       if (conflicts.length) {
