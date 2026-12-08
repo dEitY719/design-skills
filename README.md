@@ -46,10 +46,15 @@ make uninstall taste                                         # 한 항목 제거
 - **제거**: `make uninstall <ID>` (`<ID>` 는 `make list` 의 ID 열, 한 번에 하나. pending 항목도 가능).
   예: `make uninstall taste` → `design-taste-frontend` 폴더를 선택한 에이전트(기본 네 개)에서 제거한다.
   - 설치본이 고정 SHA 내용과 다르면(직접 수정함) 삭제하지 않고 실패한다. 그래도 지우려면 `FORCE=1`.
-  - `DRY_RUN=1` 은 지울 경로만 표시한다. 설치되어 있지 않으면 "설치되지 않음" 으로 끝난다(exit 0).
+  - `DRY_RUN=1` 은 제거 후보만 표시하며 내용 비교는 생략한다. 설치되어 있지 않으면 "설치되지 않음" 으로 끝난다(exit 0).
   - codex 와 opencode 는 `~/.agents/skills` 를 공유하므로 한쪽만 지정해도 둘 다에서 사라진다(출력에 표시).
   - 제거는 `skills@1.10.0 remove -g` 로 해서 CLI 의 `~/.agents/.skill-lock.json` 과 어긋나지 않는다.
-    단, `~/.agents/skills` 설치본을 남기는 경우(claude-code/hermes-agent 만 지정)는 CLI 없이 해당 폴더만 지운다.
+    선택하지 않은 에이전트의 설치본이 남는 경우에는 CLI 를 부르지 않고 선택한 폴더만 지워 lock 항목을 유지한다.
+    symlink 등으로 같은 설치 경로를 공유하면 해당 에이전트를 모두 지정해야 한다.
+  - `FORCE=1` 없는 제거는 비교를 위해 fork 에서 고정 SHA 를 받는다. 오프라인이거나 fork/SHA 가 사라졌으면 실패하고
+    파일은 그대로 둔다 — 직접 수정하지 않은 것이 확실할 때만 `FORCE=1`.
+  - 매니페스트에서 빠진 항목은 `make uninstall` 대상이 아니다: `npx -y skills@1.10.0 remove <skill-name> -g -y`.
+  - 이전 버전의 프로젝트 범위 설치본은 그 프로젝트에서 `npx -y skills@1.10.0 remove <skill-name> -y` 로 정리한다.
   - `FORCE=1` 은 make 명령줄에 줄 때만 유효하다 (환경 변수는 무시).
 - **업데이트**: [docs/review.md](docs/review.md) 절차로 새 SHA 를 검토해 `skills.json` 에 반영한다.
   사용자는 새 `skills.json` 을 받기 **전에** `make uninstall <ID>` → 받은 뒤 `make install`.

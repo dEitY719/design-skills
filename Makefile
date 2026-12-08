@@ -8,8 +8,8 @@ q = $(1)='$(subst ','\'',$(value $(1)))'
 # APPLY (and DRY_RUN for add) count only when typed on the make command line, never from the environment.
 cmdline = $(if $(filter command line,$(origin $(1))),$(call q,$(1)),$(1)=)
 
-# TARGET_DIR/SCOPE are passed only so that a typed (no longer supported) project install is rejected.
-INSTALL_ARGS = $(call q,AGENTS) $(call q,SKILL) $(call q,DRY_RUN) $(call cmdline,TARGET_DIR) $(call cmdline,SCOPE)
+# TARGET_DIR/SCOPE are passed (command line or environment) only so that an old project install is rejected.
+INSTALL_ARGS = $(call q,AGENTS) $(call q,SKILL) $(call q,DRY_RUN) $(call q,TARGET_DIR) $(call q,SCOPE)
 
 # make uninstall <ID>: the words after "uninstall" are its argument, never make targets
 # (even an ID named list or test), so the other rules are not defined in that case.
@@ -45,7 +45,7 @@ design-skills — 디자인 스킬 fork 카탈로그 (skills.json) 와 멀티 �
   AGENTS      claude-code codex opencode hermes-agent 중 선택 (기본: 네 개 전부)
               codex 와 opencode 는 ~/.agents/skills 를 공유 (uninstall 은 둘 다에서 제거)
   SKILL       install-one: 매니페스트 id / add: 정확한 skill name
-  DRY_RUN=1   대상 경로, fork/SHA/skill, 에이전트, 실행할 명령 (uninstall: 지울 경로) 만 표시 (변경 없음)
+  DRY_RUN=1   대상 경로, fork/SHA/skill, 에이전트, 실행할 명령 표시 (uninstall: 내용 비교 없이 제거 후보 표시)
   FORCE=1     uninstall: 고정 SHA 와 내용이 다른(수정된) 설치본도 삭제
   REPO, APPLY=1, ID  make add 용 (ID: id 충돌 시 다른 id 지정)
               APPLY=1, FORCE=1 (add 의 DRY_RUN 도) 은 make 명령줄에 줄 때만 유효 (환경 변수는 무시)
@@ -58,7 +58,7 @@ design-skills — 디자인 스킬 fork 카탈로그 (skills.json) 와 멀티 �
   make install-one SKILL=xxx-design
 
 설치 위치: ~/.claude/skills (CLAUDE_CONFIG_DIR), ~/.agents/skills, ~/.hermes/skills (HERMES_HOME).
-실패 복구: 설치 충돌은 덮어쓰지 않음 -> 내용 확인/백업 후 make uninstall <id> FORCE=1, 재실행.
+실패 복구: 설치 충돌은 덮어쓰지 않음 -> 내용 확인/백업 후 오류에 표시된 AGENTS 로 제거하고 재실행.
   add 가 fork 생성 뒤 실패하면 fork 는 남김 -> 출력된 명령으로 재실행 (기존 fork 재사용).
 endef
 export HELP

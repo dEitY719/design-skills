@@ -17,6 +17,9 @@
 - 프로젝트 설치는 `TARGET_DIR/skills-lock.json` 에 `sourceType: "local"`, `source: <임시 checkout 상대 경로>` 를 쓴다.
   임시 디렉터리가 사라지면 `npx skills install` 로 복원할 수 없다. 재현 경로는 매니페스트 SHA 기반 `make install`.
   global 설치는 `~/.agents/.skill-lock.json` 에 기록한다.
+- `remove <name> -g -a <agents...> -y` (E2E, 격리 HOME, 2026-12-04): 지정 에이전트의 global 폴더와 `~/.agents/.skill-lock.json` 항목을 지운다.
+  다른 감지된 에이전트가 같은 이름의 설치본을 가지면 공유 디렉터리와 lock 항목을 남긴다(`isStillUsed`).
+  → `make uninstall` 은 선택하지 않은 에이전트의 설치본이 남을 때 CLI 를 부르지 않고 선택한 폴더만 지운다.
 - 텔레메트리 끄기: 설치기는 CLI 에 `DO_NOT_TRACK=1 DISABLE_TELEMETRY=1` 을 넘긴다.
 - global 경로는 환경 변수를 따른다: claude-code 는 `CLAUDE_CONFIG_DIR`(없으면 `~/.claude`), hermes-agent 는 `HERMES_HOME`(없으면 `~/.hermes`).
   codex·opencode 는 `CODEX_HOME` 과 무관하게 `~/.agents/skills`. `CLAUDE_CONFIG_DIR` 을 쓰는 환경에서 global 설치는 그 디렉터리로 간다.
