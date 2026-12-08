@@ -50,6 +50,7 @@ test('existing skill with different content is preserved and the item fails', ()
   const r = s.run('catalog.mjs', 'install');
   assert.equal(r.code, 1, r.out);
   assert.match(r.out, /덮어쓰지 않습니다/);
+  assert.match(r.out, /make uninstall one AGENTS='claude-code' FORCE=1/);
   assert.equal(readFileSync(join(mine, 'SKILL.md'), 'utf8'), 'mine');
   assert.equal(s.cliCalls().length, 0);
 });
@@ -238,7 +239,12 @@ test('uninstall codex alone also removes opencode (shared ~/.agents/skills) and 
   assert.match(r.out, /codex 와 opencode 는 ~\/\.agents\/skills 를 공유/);
   assert.ok(!existsSync(join(s.home, '.agents', 'skills', 'design-taste-frontend')));
   assert.ok(existsSync(join(s.home, '.claude', 'skills', 'design-taste-frontend')));
-  assert.deepEqual(removes(s)[0].args.slice(4, -1), ['codex', 'opencode']);
+  // claude-code/hermes-agent copies remain, so the CLI (which drops the lock entry) is not run
+  assert.match(r.out, /lock 항목은 유지/);
+  assert.equal(removes(s).length, 0);
+  const all = un(s, 'UNINSTALL_ID=taste', "AGENTS=claude-code hermes-agent");
+  assert.equal(all.code, 0, all.out);
+  assert.deepEqual(removes(s)[0].args.slice(4, -1), ['claude-code', 'hermes-agent']);
 });
 
 test('uninstall without codex/opencode never lets the CLI touch the shared copy', () => {
@@ -248,6 +254,23 @@ test('uninstall without codex/opencode never lets the CLI touch the shared copy'
   assert.equal(r.code, 0, r.out);
   assert.ok(!existsSync(join(s.home, '.claude', 'skills', 'design-taste-frontend')));
   assert.ok(existsSync(join(s.home, '.agents', 'skills', 'design-taste-frontend')));
+  assert.equal(removes(s).length, 0);
+});
+
+test('partial uninstall refuses a skills directory shared via symlink, even with FORCE', () => {
+  const s = sandbox([skillRepo('one', 'one-skill')]);
+  assert.equal(s.run('catalog.mjs', 'install', 'AGENTS=codex').code, 0);
+  const shared = join(s.home, '.agents', 'skills');
+  const claude = join(s.home, '.claude', 'skills');
+  mkdirSync(join(s.home, '.claude'));
+  symlinkSync(shared, claude, 'dir');
+
+  for (const agent of ['claude-code', 'codex']) {
+    const r = un(s, 'UNINSTALL_ID=one', `AGENTS=${agent}`, 'FORCE=1');
+    assert.equal(r.code, 1, r.out);
+    assert.ok(existsSync(join(shared, 'one-skill', 'SKILL.md')));
+    assert.equal(readlinkSync(claude), shared);
+  }
   assert.equal(removes(s).length, 0);
 });
 
@@ -282,6 +305,13 @@ test('make uninstall <ID>: the ID is an argument, never a make target', () => {
   assert.equal(readFileSync(md, 'utf8'), 'mine');
   delete s.env.FORCE;
   assert.equal(make('install', 'TARGET_DIR=/x').status, 2);
+  for (const legacy of [{ SCOPE: 'project' }, { TARGET_DIR: '/x' }]) {
+    for (const args of [['install'], ['install-one', 'SKILL=list']]) {
+      const result = spawnSync('make', ['-s', '-C', ROOT, ...args], { env: { ...s.env, ...legacy }, encoding: 'utf8' });
+      assert.equal(result.status, 2, result.stderr);
+      assert.match(result.stderr, /프로젝트 범위 설치는 지원하지 않습니다/);
+    }
+  }
   const dry = make('uninstall', 'list', 'DRY_RUN=1');
   assert.equal(dry.status, 0, dry.stderr);
   assert.match(dry.stdout, /\[DRY_RUN\] == list: list-skill/);
@@ -291,4 +321,17 @@ test('make uninstall <ID>: the ID is an argument, never a make target', () => {
   assert.ok(!existsSync(join(s.home, '.claude', 'skills', 'test-skill')));
   assert.ok(existsSync(join(s.home, '.claude', 'skills', 'list-skill')));
   for (const a of [['uninstall'], ['uninstall', 'list', 'test']]) assert.equal(make(...a).status, 2, a.join(' '));
+});
+
+test('uninstall without FORCE fails (keeps files) when the pinned SHA cannot be fetched', () => {
+  const s = sandbox([entry({ id: 'gone', skill: 'gone-skill', fork: 'file:///nonexistent/repo.git' })]);
+  const p = join(s.home, '.claude', 'skills', 'gone-skill');
+  mkdirSync(p, { recursive: true });
+  writeFileSync(join(p, 'SKILL.md'), skillMd('gone-skill'));
+  const r = un(s, 'UNINSTALL_ID=gone');
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /수정 여부를 확인하지 못했습니다/);
+  assert.ok(existsSync(p));
+  assert.equal(un(s, 'UNINSTALL_ID=gone', 'FORCE=1').code, 0);
+  assert.ok(!existsSync(p));
 });

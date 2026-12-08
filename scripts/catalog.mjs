@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // list | install | install-one | uninstall | check — driven by the manifest (skills.json).
 // Install and uninstall always target the user (global) scope: skills CLI -g, run from HOME.
-import { existsSync, lstatSync } from 'node:fs';
+import { existsSync, lstatSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import {
   AGENTS, agentSkillsDir, checkoutAt, command, loadManifest, manifestPath, parseArgs,
   removeDir, run, sameTree, tempDir, validateManifest, verifySkill,
@@ -88,7 +88,7 @@ function withPinned(e, fn) {
 
 function install(one) {
   // old project-scope invocations must not silently turn into a user-wide install
-  if (args.TARGET_DIR || (args.SCOPE && args.SCOPE !== 'global')) fail('프로젝트 범위 설치는 지원하지 않습니다 (TARGET_DIR/SCOPE 없이 실행하면 사용자 범위에 설치)', 2);
+  if (args.TARGET_DIR || (args.SCOPE && args.SCOPE !== 'global')) fail('프로젝트 범위 설치는 지원하지 않습니다 (TARGET_DIR/SCOPE 를 명령줄과 환경 변수에서 모두 빼고 실행하면 사용자 범위에 설치)', 2);
   const skills = manifest();
   const agents = selectAgents();
   const cwd = homedir();
@@ -130,10 +130,12 @@ function install(one) {
           if (!exists(target)) todo.push(a);
           // a dangling symlink is a conflict, not a free slot
           else if (existsSync(target) && sameTree(src, target)) console.log(`   ${a}: 이미 설치됨 (같은 SHA 내용) — 건너뜀`);
-          else conflicts.push(target);
+          else conflicts.push([a, target]);
         }
         if (conflicts.length) {
-          throw new Error(`같은 이름의 다른 내용 스킬이 이미 있습니다 — 덮어쓰지 않습니다: ${conflicts.join(', ')}. 제거(make uninstall ${e.id} FORCE=1 — 직접 수정한 내용도 삭제되니 먼저 확인/백업) 후 재실행하세요`);
+          const where = conflicts.map(([, t]) => t).join(', ');
+          const only = conflicts.map(([a]) => a).join(' ');
+          throw new Error(`같은 이름의 다른 내용 스킬이 이미 있습니다 — 덮어쓰지 않습니다: ${where}. 먼저 내용을 확인/백업하고 제거(make uninstall ${e.id} AGENTS='${only}' FORCE=1 — 수정한 내용도 삭제됨) 후 재실행하세요`);
         }
         if (todo.length) {
           runCli(cliArgs(src, todo));
@@ -169,27 +171,41 @@ function uninstall() {
     console.log('참고: codex 와 opencode 는 ~/.agents/skills 를 공유합니다 — 둘 다에서 제거됩니다');
   }
   const dry = flag('DRY_RUN');
-  const targets = [...new Set(agents.map((a) => join(agentSkillsDir(a), e.skill)))];
+  const targetOf = (a) => join(agentSkillsDir(a), e.skill);
+  const targets = [...new Set(agents.map(targetOf))];
   const present = targets.filter(exists);
   console.log(`${dry ? '[DRY_RUN] ' : ''}== ${e.id}: ${e.skill}  (에이전트: ${agents.join(' ')})`);
   if (!present.length) return console.log(`설치되지 않음: ${targets.join(', ')}`);
-  for (const t of present) console.log(`   삭제 대상: ${t}`);
-  if (dry) return console.log('\n[DRY_RUN] 변경 없음.');
 
   try {
-    if (!flag('FORCE')) {
-      // a dangling symlink or edited copy counts as modified
-      const modified = withPinned(e, (src) => present.filter((t) => !existsSync(t) || !sameTree(src, t)));
+    if (!dry && !flag('FORCE')) {
+      let modified;
+      try {
+        // a dangling symlink or edited copy counts as modified
+        modified = withPinned(e, (src) => present.filter((t) => !existsSync(t) || !sameTree(src, t)));
+      } catch (err) {
+        throw new Error(`${err.message} — 고정 SHA 기준으로 수정 여부를 확인하지 못했습니다 (직접 수정하지 않은 것이 확실하면 FORCE=1)`);
+      }
       if (modified.length) throw new Error(`고정 SHA 내용과 다른 설치본은 삭제하지 않습니다: ${modified.join(', ')} (삭제하려면 FORCE=1)`);
     }
-    // The CLI may also delete an unselected ~/.agents/skills copy (never checked above), so it is
-    // not called while that copy has to stay; its lock entry then stays valid too.
-    const sharedDir = join(agentSkillsDir('codex'), e.skill);
-    if (targets.includes(sharedDir) || !exists(sharedDir)) {
-      // the pinned CLI keeps ~/.agents/.skill-lock.json in step with the install
-      runCli(['remove', e.skill, '-g', '-a', ...agents, '-y']);
+
+    const kept = [...new Set(AGENTS.filter((a) => !agents.includes(a)).map(targetOf))].filter(exists);
+    // Resolve links in the skills directory and in the skill entry itself.
+    // For dangling entries, only the directory containing the link can be resolved.
+    const location = (path) => existsSync(path) ? realpathSync(path) : join(realpathSync(dirname(path)), e.skill);
+    const keptLocations = new Set(kept.map(location));
+    const sharedTargets = present.filter((path) => keptLocations.has(location(path)));
+    if (sharedTargets.length) {
+      throw new Error(`선택하지 않은 에이전트와 설치 경로를 공유합니다: ${sharedTargets.join(', ')} (공유하는 에이전트를 모두 지정하세요)`);
     }
-    // shortcut: the CLI keeps a shared dir another detected agent still uses; the checked copy is removed here instead.
+    for (const t of present) console.log(`   ${dry ? '제거 후보' : '삭제 대상'}: ${t}`);
+    if (dry) return console.log('\n[DRY_RUN] 내용 비교 생략, 변경 없음.');
+
+    // The CLI drops the skill's ~/.agents/.skill-lock.json entry and may delete an unselected
+    // ~/.agents/skills copy, so it runs only when no unselected agent keeps a copy.
+    if (kept.length) console.log(`   다른 에이전트 설치본이 남아 있어 CLI lock 항목은 유지: ${kept.join(', ')}`);
+    else runCli(['remove', e.skill, '-g', '-a', ...agents, '-y']);
+    // removes what the CLI was not asked to, or left because another detected agent still uses it
     for (const t of present) if (exists(t)) removeDir(t);
     const left = present.filter(exists);
     if (left.length) throw new Error(`제거되지 않은 경로: ${left.join(', ')}`);

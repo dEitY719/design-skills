@@ -47,14 +47,20 @@ test('user install of all approved skills to four agents, then idempotent rerun'
   assert.equal(again.out.match(/이미 설치됨 \(같은 SHA 내용\)/g).length, approved.length * 4);
 });
 
-test('install-one then uninstall of one skill under an isolated HOME', { skip, timeout: 600_000 }, () => {
+test('partial uninstall preserves other copies and the lock entry until final removal', { skip, timeout: 600_000 }, () => {
   const s = realSandbox();
   const e = manifest.find((x) => x.id === 'baseline-ui');
   const r = s.run('catalog.mjs', 'install-one', 'SKILL=baseline-ui');
   assert.equal(r.code, 0, r.out);
   assertInstalled(s.home, e);
-  assert.ok(existsSync(lockPath(s)));
-  const u = s.run('catalog.mjs', 'uninstall', 'UNINSTALL_ID=baseline-ui');
+  assert.ok(JSON.parse(readFileSync(lockPath(s), 'utf8')).skills[e.skill]);
+  const partial = s.run('catalog.mjs', 'uninstall', 'UNINSTALL_ID=baseline-ui', 'AGENTS=codex');
+  assert.equal(partial.code, 0, partial.out);
+  assert.ok(!existsSync(join(s.home, '.agents', 'skills', e.skill)));
+  for (const d of ['.claude', '.hermes']) assert.ok(existsSync(join(s.home, d, 'skills', e.skill)), d);
+  assert.ok(JSON.parse(readFileSync(lockPath(s), 'utf8')).skills[e.skill]);
+
+  const u = s.run('catalog.mjs', 'uninstall', 'UNINSTALL_ID=baseline-ui', 'AGENTS=claude-code hermes-agent');
   assert.equal(u.code, 0, u.out);
   for (const d of ['.claude', '.agents', '.hermes']) assert.ok(!existsSync(join(s.home, d, 'skills', e.skill)), d);
   assert.ok(!JSON.parse(readFileSync(lockPath(s), 'utf8')).skills[e.skill]);
