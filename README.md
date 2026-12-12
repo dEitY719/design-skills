@@ -1,3 +1,5 @@
+> 개발은 dEitY719/skills (`plugins/design-skills/`)에서 합니다. 이 저장소는 배포용 읽기 전용 미러입니다.
+
 # design-skills
 
 디자인 에이전트 스킬 포크 카탈로그와 멀티 하네스 일괄 설치 도구.
