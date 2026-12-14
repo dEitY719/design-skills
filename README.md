@@ -20,6 +20,7 @@ git submodule 은 쓰지 않는다.
 ```bash
 git clone https://github.com/dEitY719/design-skills && cd design-skills
 make list                                                    # 항목과 검토 상태
+make status                                                  # 에이전트별 설치 여부 (존재 여부만)
 make install DRY_RUN=1                                       # 계획만 표시
 make install                                                 # 승인된 스킬 전부, 네 하네스
 make install-one SKILL=taste AGENTS='claude-code codex'      # 한 항목만
@@ -42,6 +43,9 @@ make uninstall taste                                         # 한 항목 제거
 | claude-code | `${CLAUDE_CONFIG_DIR:-~/.claude}/skills/<name>` |
 | codex, opencode | `~/.agents/skills/<name>` (공유) |
 | hermes-agent | `${HERMES_HOME:-~/.hermes}/skills/<name>` |
+
+모노레포([dEitY719/skills](https://github.com/dEitY719/skills))에서는 별도 clone 없이 루트에서
+`make -C plugins/design-skills <target>` 로 실행한다.
 
 ## 제거 · 업데이트 · 재현 · 롤백
 

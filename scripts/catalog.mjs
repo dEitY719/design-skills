@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// list | install | install-one | uninstall | check — driven by the manifest (skills.json).
+// list | status | install | install-one | uninstall | check — driven by the manifest (skills.json).
 // Install and uninstall always target the user (global) scope: skills CLI -g, run from HOME.
 import { existsSync, lstatSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -29,11 +29,25 @@ function manifest() {
   return data.skills;
 }
 
-function list() {
-  const rows = manifest().map((e) => [e.id, e.skill, e.review.status, e.sha.slice(0, 12), e.license, e.fork]);
-  rows.unshift(['ID', 'SKILL', 'REVIEW', 'SHA', 'LICENSE', 'FORK']);
+function printTable(rows) {
   const w = rows[0].map((_, i) => Math.max(...rows.map((r) => r[i].length)));
   for (const r of rows) console.log(r.map((c, i) => c.padEnd(w[i])).join('  ').trimEnd());
+}
+
+function list() {
+  const rows = manifest().map((e) => [e.id, e.skill, e.review.status, e.sha.slice(0, 12), e.license, e.fork]);
+  printTable([['ID', 'SKILL', 'REVIEW', 'SHA', 'LICENSE', 'FORK'], ...rows]);
+}
+
+// shortcut: presence only (offline); comparing content with the pinned SHA needs a fetch per entry.
+function status() {
+  const agents = selectAgents();
+  const mark = (p) => (existsSync(p) ? 'O' : exists(p) ? '깨짐' : '-');
+  const rows = manifest().map((e) => [e.id, e.skill, ...agents.map((a) => mark(join(agentSkillsDir(a), e.skill)))]);
+  printTable([['ID', 'SKILL', ...agents], ...rows]);
+  console.log('');
+  for (const a of agents) console.log(`${a}: ${agentSkillsDir(a)}`);
+  console.log('O=있음 (내용이 고정 SHA 와 같은지는 확인하지 않음)  -=없음  깨짐=끊어진 symlink');
 }
 
 function check() {
@@ -216,6 +230,6 @@ function uninstall() {
   console.log(`OK    ${e.id}: 제거 (${present.join(', ')})`);
 }
 
-const commands = { list, check, install: () => install(false), 'install-one': () => install(true), uninstall };
+const commands = { list, status, check, install: () => install(false), 'install-one': () => install(true), uninstall };
 if (!commands[cmd]) fail(`사용법: catalog.mjs <${Object.keys(commands).join('|')}> [KEY=VALUE...]`, 2);
 commands[cmd]();

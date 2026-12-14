@@ -184,6 +184,19 @@ test('sameTree mirrors the CLI copy: follows inside links, skips cycles and CLI-
   assert.equal(sameTree(src.dir, dst), false);
 });
 
+test('status reports presence per agent without network or CLI', () => {
+  const s = sandbox([entry({ id: 'one', skill: 'one-skill' })]); // fork is unreachable on purpose
+  const dirs = join(s.home, '.agents', 'skills', 'one-skill');
+  mkdirSync(dirs, { recursive: true });
+  writeFileSync(join(dirs, 'SKILL.md'), 'x');
+  mkdirSync(join(s.home, '.claude', 'skills'), { recursive: true });
+  symlinkSync('/nonexistent/skill', join(s.home, '.claude', 'skills', 'one-skill'));
+  const r = s.run('catalog.mjs', 'status');
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /one +one-skill +깨짐 +O +O +-\n/);
+  assert.equal(s.cliCalls().length, 0);
+});
+
 // --- uninstall ---
 
 function installed(over = {}) {

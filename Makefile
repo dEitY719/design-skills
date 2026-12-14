@@ -24,7 +24,7 @@ uninstall:
 $(filter-out uninstall,$(UNINSTALL_ID)):
 	@:
 else
-.PHONY: help list install install-one uninstall check check-offline add test
+.PHONY: help list status install install-one uninstall check check-offline add test
 
 define HELP
 design-skills — 디자인 스킬 fork 카탈로그 (skills.json) 와 멀티 하네스 설치
@@ -32,6 +32,7 @@ design-skills — 디자인 스킬 fork 카탈로그 (skills.json) 와 멀티 �
 전제: Node.js 22+, Git, 네트워크. make add 는 GitHub CLI(gh auth login) 필요.
 
   make list                          매니페스트 항목 (id, skill, 검토 상태, SHA, fork)
+  make status [AGENTS=...]           에이전트별 설치 여부 (오프라인, 존재 여부만)
   make install                       승인(approved) 항목 전부 사용자 범위에 설치 (pending 은 SKIP)
   make install-one SKILL=<id>        한 항목만 설치
   make uninstall <id>                한 항목 제거 (고정 SHA 와 다른 설치본은 FORCE=1 일 때만)
@@ -68,6 +69,9 @@ help:
 
 list:
 	@$(NODE) scripts/catalog.mjs list
+
+status:
+	@$(NODE) scripts/catalog.mjs status $(call q,AGENTS)
 
 install:
 	@$(NODE) scripts/catalog.mjs install $(INSTALL_ARGS)
