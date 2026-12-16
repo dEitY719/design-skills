@@ -16,6 +16,7 @@ test('dry-run shows target, fork, sha, skill, agents and commands without changi
   for (const want of [s.home, '-g', e.fork, e.sha, 'one-skill', 'claude-code codex opencode hermes-agent', '--copy', 'fetch -q --depth 1']) assert.ok(r.out.includes(want), want);
   assert.equal(s.cliCalls().length, 0);
   assert.ok(!existsSync(join(s.home, '.claude')));
+  assert.doesNotMatch(r.out, /이미 있음/); // no existing target, no note
 });
 
 test('dry-run flags a target that already exists, once, without changing it', () => {
@@ -66,6 +67,7 @@ test('existing skill with different content is preserved and the item fails', ()
   assert.equal(r.code, 1, r.out);
   assert.match(r.out, /덮어쓰지 않습니다/);
   assert.match(r.out, /make uninstall one AGENTS='claude-code' FORCE=1/);
+  assert.doesNotMatch(r.out, /이미 있음/); // the dry-run note never shows on a real install
   assert.equal(readFileSync(join(mine, 'SKILL.md'), 'utf8'), 'mine');
   assert.equal(s.cliCalls().length, 0);
 });
