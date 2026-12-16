@@ -129,7 +129,8 @@ function install(one) {
     const targetOf = (a) => join(agentSkillsDir(a), e.skill);
     const cliArgs = (src, as) => ['add', src, '--skill', e.skill, '-a', ...as, '-g', '-y', '--copy'];
     console.log(`\n== ${e.id}: ${e.skill}\n   fork ${e.fork} @ ${e.sha} (path ${e.path})`);
-    for (const a of agents) console.log(`   ${a} -> ${targetOf(a)}`);
+    // dry-run checks existence only (no fetch): a mismatched existing target fails the real install
+    for (const a of agents) console.log(`   ${a} -> ${targetOf(a)}${dry && exists(targetOf(a)) ? `  [이미 있음: 실제 설치 때 내용을 비교하고 다르면 실패 — 먼저 확인/백업 후 make uninstall ${e.id}]` : ''}`);
     if (dry) {
       console.log(`   $ git init -q <checkout> && git -C <checkout> -c core.hooksPath=/dev/null fetch -q --depth 1 ${e.fork} ${e.sha} && git -C <checkout> checkout -q --detach FETCH_HEAD`);
       console.log(`   $ (cd ${cwd} && DO_NOT_TRACK=1 DISABLE_TELEMETRY=1 ${[...cli, ...cliArgs(`<checkout>/${e.path}`, agents)].join(' ')})`);

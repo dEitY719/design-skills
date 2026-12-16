@@ -46,7 +46,7 @@ design-skills — 디자인 스킬 fork 카탈로그 (skills.json) 와 멀티 �
   AGENTS      claude-code codex opencode hermes-agent 중 선택 (기본: 네 개 전부)
               codex 와 opencode 는 ~/.agents/skills 를 공유 (uninstall 은 둘 다에서 제거)
   SKILL       install-one: 매니페스트 id / add: 정확한 skill name
-  DRY_RUN=1   대상 경로, fork/SHA/skill, 에이전트, 실행할 명령 표시 (uninstall: 내용 비교 없이 제거 후보 표시)
+  DRY_RUN=1   대상 경로(이미 있으면 [이미 있음] 표시), fork/SHA/skill, 에이전트, 실행할 명령 표시 (uninstall: 내용 비교 없이 제거 후보 표시)
   FORCE=1     uninstall: 고정 SHA 와 내용이 다른(수정된) 설치본도 삭제
   REPO, APPLY=1, ID  make add 용 (ID: id 충돌 시 다른 id 지정)
               APPLY=1, FORCE=1 (add 의 DRY_RUN 도) 은 make 명령줄에 줄 때만 유효 (환경 변수는 무시)

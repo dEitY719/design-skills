@@ -18,6 +18,21 @@ test('dry-run shows target, fork, sha, skill, agents and commands without changi
   assert.ok(!existsSync(join(s.home, '.claude')));
 });
 
+test('dry-run flags a target that already exists, once, without changing it', () => {
+  const s = sandbox([skillRepo('one', 'one-skill')]);
+  const mine = join(s.home, '.claude', 'skills', 'one-skill');
+  mkdirSync(mine, { recursive: true });
+  writeFileSync(join(mine, 'SKILL.md'), 'mine');
+  const r = s.run('catalog.mjs', 'install', 'DRY_RUN=1');
+  assert.equal(r.code, 0, r.out);
+  const flagged = r.out.split('\n').filter((l) => l.includes('[이미 있음'));
+  assert.equal(flagged.length, 1, r.out);
+  assert.ok(flagged[0].includes(`claude-code -> ${mine}`), flagged[0]);
+  assert.ok(flagged[0].includes('make uninstall one'), flagged[0]);
+  assert.equal(readFileSync(join(mine, 'SKILL.md'), 'utf8'), 'mine');
+  assert.equal(s.cliCalls().length, 0);
+});
+
 test('installs approved entries to all four agents, skips pending ones', () => {
   const a = skillRepo('one', 'one-skill');
   const p = skillRepo('two', 'two-skill', { review: { status: 'pending', reviewed_at: null } });

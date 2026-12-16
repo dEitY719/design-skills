@@ -21,7 +21,7 @@ git submodule 은 쓰지 않는다.
 git clone https://github.com/dEitY719/design-skills && cd design-skills
 make list                                                    # 항목과 검토 상태
 make status                                                  # 에이전트별 설치 여부 (존재 여부만)
-make install DRY_RUN=1                                       # 계획만 표시
+make install DRY_RUN=1                                       # 계획만 표시 (이미 있는 대상은 [이미 있음])
 make install                                                 # 승인된 스킬 전부, 네 하네스
 make install-one SKILL=taste AGENTS='claude-code codex'      # 한 항목만
 make uninstall taste                                         # 한 항목 제거
