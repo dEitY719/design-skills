@@ -120,14 +120,14 @@ make install-one SKILL=xxx-design                                              #
 스킬 내용의 저작권은 각 원저작자에게 있다. 이 저장소는 스킬 파일을 포함하지 않는다.
 baseline-ui 는 ibelick/ui-skills 에서 ibelick/skills 로 이동했다 (ui-skills commit 96aadb4).
 
-**jakubkrehel/skills 의 9개는 서로 위임하는 한 묶음이다.** 묶음 설치 명령은 없으니 `make install` 로 전부 설치하거나 `make install-one` 을 9번 실행한다.
+**jakubkrehel/skills 의 9개는 서로 위임하는 한 묶음이다** (각 `SKILL.md` 의 위임 문구 기준, 하네스에서의 실제 위임은 미검증). 묶음 설치 명령은 없으니 `make install` 로 전부 설치하거나 `make install-one` 을 9번 실행한다.
 일부만 설치하면:
 
 - `better-interface` 는 나머지 `better-*` 7개를 불러 종합 리뷰한다. 없는 스킬의 영역은 `Not reviewed` 로 빠진다.
 - `interface-review`(diff·PR 리뷰)는 `better-interface` 가 없으면 범위만 보고하고 중단한다.
 - 개별 `better-*` 는 단독으로 동작하지만 인접 영역을 다른 스킬에 맡긴다.
 
-upstream 의 나머지 8개 스킬은 등록하지 않았다.
+upstream 의 나머지 8개 스킬은 이 위임 관계에 들어 있지 않고, 디자인 스킬이 아니거나 당장 필요하지 않아 등록하지 않았다.
 
 ## 하네스별 사용법과 제한
 
@@ -141,7 +141,7 @@ upstream 의 나머지 8개 스킬은 등록하지 않았다.
   - interface-design: `/interface-design:design-review`, `/interface-design:design-deslop` 명령은 저장소의 플러그인 명령이라 설치되지 않는다. 스킬은 동등 작업을 인라인으로 하라고 안내한다.
   - baseline-ui: 명령·훅·스크립트 의존성 없음.
   - jakubkrehel 묶음 9개: 훅·스크립트 없음. `interface-review` 는 git 이, PR 리뷰에는 `gh` 도 필요하다.
-- `interface-review` 는 직접 호출 전용이지만 hermes-agent 와 `disable-model-invocation` 을 읽지 않는 opencode 버전에서는 자동 호출될 수 있다 (읽기 전용 리뷰 스킬, 실행은 미검증).
+- `interface-review` 는 직접 호출 전용이지만 hermes-agent 와 `disable-model-invocation` 을 읽지 않는 opencode 버전에서는 자동 호출될 수 있다 (실행은 미검증). 작업 트리는 바꾸지 않지만 `git fetch` 와 임시 worktree 로 `.git` 에 기록을 남긴다.
 - jakubkrehel 묶음은 `baseline-ui`, `interface-design` 과 영역이 겹쳐 자동 호출이 경합할 수 있다. 원하는 스킬을 이름으로 호출하면 된다.
 - 항목별 상세는 `skills.json` 의 `compat`, 설치 검증 기록은 [docs/compatibility.md](docs/compatibility.md).
 - 비교 기록 양식: [docs/comparison-template.md](docs/comparison-template.md).

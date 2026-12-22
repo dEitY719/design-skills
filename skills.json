@@ -120,7 +120,7 @@
       "review": {
         "status": "approved",
         "reviewed_at": "2026-12-22",
-        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 는 열람, 보조 문서는 패턴 스캔. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
+        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 와 보조 문서를 모두 읽음. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
       },
       "compat": {
         "claude-code": {
@@ -156,7 +156,7 @@
       "review": {
         "status": "approved",
         "reviewed_at": "2026-12-22",
-        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 는 열람, 보조 문서는 패턴 스캔. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
+        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 와 보조 문서를 모두 읽음. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
       },
       "compat": {
         "claude-code": {
@@ -192,7 +192,7 @@
       "review": {
         "status": "approved",
         "reviewed_at": "2026-12-22",
-        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 는 열람, 보조 문서는 패턴 스캔. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
+        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 와 보조 문서를 모두 읽음. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
       },
       "compat": {
         "claude-code": {
@@ -228,7 +228,7 @@
       "review": {
         "status": "approved",
         "reviewed_at": "2026-12-22",
-        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 는 열람, 보조 문서는 패턴 스캔. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
+        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 와 보조 문서를 모두 읽음. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
       },
       "compat": {
         "claude-code": {
@@ -264,7 +264,7 @@
       "review": {
         "status": "approved",
         "reviewed_at": "2026-12-22",
-        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 는 열람, 보조 문서는 패턴 스캔. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
+        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 와 보조 문서를 모두 읽음. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
       },
       "compat": {
         "claude-code": {
@@ -300,7 +300,7 @@
       "review": {
         "status": "approved",
         "reviewed_at": "2026-12-22",
-        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 는 열람, 보조 문서는 패턴 스캔. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
+        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 와 보조 문서를 모두 읽음. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
       },
       "compat": {
         "claude-code": {
@@ -336,7 +336,7 @@
       "review": {
         "status": "approved",
         "reviewed_at": "2026-12-22",
-        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 는 열람, 보조 문서는 패턴 스캔. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
+        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 와 보조 문서를 모두 읽음. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
       },
       "compat": {
         "claude-code": {
@@ -372,7 +372,7 @@
       "review": {
         "status": "approved",
         "reviewed_at": "2026-12-22",
-        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 는 열람, 보조 문서는 패턴 스캔. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
+        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 와 보조 문서를 모두 읽음. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
       },
       "compat": {
         "claude-code": {
@@ -408,7 +408,7 @@
       "review": {
         "status": "approved",
         "reviewed_at": "2026-12-22",
-        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. 셸 예시는 읽기 전용 git/gh 명령(fetch, 임시 worktree 포함)이고 checkout·stash 를 금지함. SKILL.md 는 열람, 보조 문서는 열람. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
+        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 와 보조 문서를 모두 읽음. 작업 트리는 바꾸지 않도록 지시하지만(checkout·stash 금지), git fetch 와 임시 worktree 는 .git 에 기록을 남김. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
       },
       "compat": {
         "claude-code": {
@@ -425,7 +425,7 @@
         },
         "hermes-agent": {
           "status": "unverified",
-          "note": "자동 호출될 수 있음: hermes-agent a6a705983d7 소스에 disable-model-invocation·allow_implicit_invocation 처리가 없음(코드 검색, 실행 미검증). 읽기 전용 리뷰라 설치함. better-interface 가 없으면 범위만 보고하고 중단. git 필요, PR 리뷰는 gh 필요."
+          "note": "자동 호출될 수 있음: hermes-agent a6a705983d7 소스에 disable-model-invocation·allow_implicit_invocation 처리가 없음(코드 검색, 실행 미검증). 작업 트리는 바꾸지 않지만 git fetch 로 .git 에 ref 를 쓸 수 있음. better-interface 가 없으면 범위만 보고하고 중단. git 필요, PR 리뷰는 gh 필요."
         }
       },
       "comparison": {
