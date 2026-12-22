@@ -48,6 +48,33 @@
 - 재실행: CLI 호출 없이 12건 모두 "이미 설치됨 (같은 SHA 내용)", exit 0.
 - global (`install-one SCOPE=global SKILL=baseline-ui`): 격리 HOME 의 `.claude/skills`, `.agents/skills`, `.hermes/skills` 에 설치, `~/.agents/.skill-lock.json` 생성, 프로젝트 디렉터리는 변경 없음.
 
+## jakubkrehel 묶음 설치 (2026-12-22)
+
+fork `dEitY719/jakubkrehel-skills`, SHA `2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a` (9개 공통). 환경: Node v24.23.0, git 2.43.0, Linux (WSL2), skills@1.10.0.
+명령: 임시 디렉터리를 `HOME` 으로 두고 `CLAUDE_CONFIG_DIR`/`HERMES_HOME`/`CODEX_HOME`/`XDG_CONFIG_HOME` 을 해제한 뒤 `make install-one SKILL=<id>` 9회.
+
+| id (= skill) | 원본 경로 | 파일 수 | 결과 |
+|---|---|---|---|
+| better-interface | `skills/better-interface` | 3 | 통과 |
+| better-accessibility | `skills/better-accessibility` | 9 | 통과 |
+| better-colors | `skills/better-colors` | 9 | 통과 |
+| better-layout | `skills/better-layout` | 5 | 통과 |
+| better-motion | `skills/better-motion` | 10 | 통과 |
+| better-typography | `skills/better-typography` | 9 | 통과 |
+| better-ui | `skills/better-ui` | 5 | 통과 |
+| better-writing | `skills/better-writing` | 4 | 통과 |
+| interface-review | `skills/interface-review` | 4 | 통과 |
+
+- 9회 모두 exit 0. `.claude/skills`, `.agents/skills`, `.hermes/skills` 의 설치본 27개가 해당 SHA 의 원본 디렉터리와 같다 (`diff -r`).
+- 등록 항목 12개 전체는 `E2E=1 npm test` 로 설치·재실행을 확인했다 (57개 테스트 통과).
+
+`interface-review` 의 직접 호출 전용 설정은 설치 결과가 아니라 하네스 코드로 확인했다 (실행은 미검증):
+
+| agent | 확인한 버전 | 결과 |
+|---|---|---|
+| opencode | 2.4.2 (설치된 번들) | `disable-model-invocation: true` 를 `autoinvoke=false` 로 읽고, 모델에 주는 스킬 목록에서 뺀다 |
+| hermes-agent | a6a705983d7 (소스) | `disable-model-invocation`, `allow_implicit_invocation` 을 처리하는 코드가 없다. 자동 호출될 수 있다 |
+
 ## 하네스 실제 실행: 미검증
 
 네 하네스 모두 스킬 로드·실행은 확인하지 않았다. 설치 경로 확인과 실제 실행은 별개다.

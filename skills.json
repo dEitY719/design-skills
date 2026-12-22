@@ -107,6 +107,330 @@
       "comparison": {
         "status": "pending"
       }
+    },
+    {
+      "id": "better-interface",
+      "skill": "better-interface",
+      "upstream": "https://github.com/jakubkrehel/skills",
+      "fork": "https://github.com/dEitY719/jakubkrehel-skills",
+      "branch": "main",
+      "sha": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "path": "skills/better-interface",
+      "license": "MIT",
+      "review": {
+        "status": "approved",
+        "reviewed_at": "2026-12-22",
+        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 는 열람, 보조 문서는 패턴 스캔. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
+      },
+      "compat": {
+        "claude-code": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 나머지 better-* 7개를 불러 종합 리뷰하며, 없는 스킬의 영역은 Not reviewed 로 빠짐. diff 리뷰는 사용자가 interface-review 를 직접 실행."
+        },
+        "codex": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 나머지 better-* 7개를 불러 종합 리뷰하며, 없는 스킬의 영역은 Not reviewed 로 빠짐. diff 리뷰는 사용자가 interface-review 를 직접 실행."
+        },
+        "opencode": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 나머지 better-* 7개를 불러 종합 리뷰하며, 없는 스킬의 영역은 Not reviewed 로 빠짐. diff 리뷰는 사용자가 interface-review 를 직접 실행."
+        },
+        "hermes-agent": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 나머지 better-* 7개를 불러 종합 리뷰하며, 없는 스킬의 영역은 Not reviewed 로 빠짐. diff 리뷰는 사용자가 interface-review 를 직접 실행."
+        }
+      },
+      "comparison": {
+        "status": "pending"
+      }
+    },
+    {
+      "id": "better-accessibility",
+      "skill": "better-accessibility",
+      "upstream": "https://github.com/jakubkrehel/skills",
+      "fork": "https://github.com/dEitY719/jakubkrehel-skills",
+      "branch": "main",
+      "sha": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "path": "skills/better-accessibility",
+      "license": "MIT",
+      "review": {
+        "status": "approved",
+        "reviewed_at": "2026-12-22",
+        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 는 열람, 보조 문서는 패턴 스캔. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
+      },
+      "compat": {
+        "claude-code": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        },
+        "codex": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        },
+        "opencode": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        },
+        "hermes-agent": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        }
+      },
+      "comparison": {
+        "status": "pending"
+      }
+    },
+    {
+      "id": "better-colors",
+      "skill": "better-colors",
+      "upstream": "https://github.com/jakubkrehel/skills",
+      "fork": "https://github.com/dEitY719/jakubkrehel-skills",
+      "branch": "main",
+      "sha": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "path": "skills/better-colors",
+      "license": "MIT",
+      "review": {
+        "status": "approved",
+        "reviewed_at": "2026-12-22",
+        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 는 열람, 보조 문서는 패턴 스캔. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
+      },
+      "compat": {
+        "claude-code": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        },
+        "codex": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        },
+        "opencode": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        },
+        "hermes-agent": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        }
+      },
+      "comparison": {
+        "status": "pending"
+      }
+    },
+    {
+      "id": "better-layout",
+      "skill": "better-layout",
+      "upstream": "https://github.com/jakubkrehel/skills",
+      "fork": "https://github.com/dEitY719/jakubkrehel-skills",
+      "branch": "main",
+      "sha": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "path": "skills/better-layout",
+      "license": "MIT",
+      "review": {
+        "status": "approved",
+        "reviewed_at": "2026-12-22",
+        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 는 열람, 보조 문서는 패턴 스캔. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
+      },
+      "compat": {
+        "claude-code": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        },
+        "codex": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        },
+        "opencode": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        },
+        "hermes-agent": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        }
+      },
+      "comparison": {
+        "status": "pending"
+      }
+    },
+    {
+      "id": "better-motion",
+      "skill": "better-motion",
+      "upstream": "https://github.com/jakubkrehel/skills",
+      "fork": "https://github.com/dEitY719/jakubkrehel-skills",
+      "branch": "main",
+      "sha": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "path": "skills/better-motion",
+      "license": "MIT",
+      "review": {
+        "status": "approved",
+        "reviewed_at": "2026-12-22",
+        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 는 열람, 보조 문서는 패턴 스캔. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
+      },
+      "compat": {
+        "claude-code": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        },
+        "codex": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        },
+        "opencode": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        },
+        "hermes-agent": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        }
+      },
+      "comparison": {
+        "status": "pending"
+      }
+    },
+    {
+      "id": "better-typography",
+      "skill": "better-typography",
+      "upstream": "https://github.com/jakubkrehel/skills",
+      "fork": "https://github.com/dEitY719/jakubkrehel-skills",
+      "branch": "main",
+      "sha": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "path": "skills/better-typography",
+      "license": "MIT",
+      "review": {
+        "status": "approved",
+        "reviewed_at": "2026-12-22",
+        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 는 열람, 보조 문서는 패턴 스캔. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
+      },
+      "compat": {
+        "claude-code": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        },
+        "codex": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        },
+        "opencode": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        },
+        "hermes-agent": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        }
+      },
+      "comparison": {
+        "status": "pending"
+      }
+    },
+    {
+      "id": "better-ui",
+      "skill": "better-ui",
+      "upstream": "https://github.com/jakubkrehel/skills",
+      "fork": "https://github.com/dEitY719/jakubkrehel-skills",
+      "branch": "main",
+      "sha": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "path": "skills/better-ui",
+      "license": "MIT",
+      "review": {
+        "status": "approved",
+        "reviewed_at": "2026-12-22",
+        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 는 열람, 보조 문서는 패턴 스캔. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
+      },
+      "compat": {
+        "claude-code": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        },
+        "codex": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        },
+        "opencode": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        },
+        "hermes-agent": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        }
+      },
+      "comparison": {
+        "status": "pending"
+      }
+    },
+    {
+      "id": "better-writing",
+      "skill": "better-writing",
+      "upstream": "https://github.com/jakubkrehel/skills",
+      "fork": "https://github.com/dEitY719/jakubkrehel-skills",
+      "branch": "main",
+      "sha": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "path": "skills/better-writing",
+      "license": "MIT",
+      "review": {
+        "status": "approved",
+        "reviewed_at": "2026-12-22",
+        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. SKILL.md 는 열람, 보조 문서는 패턴 스캔. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
+      },
+      "compat": {
+        "claude-code": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        },
+        "codex": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        },
+        "opencode": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        },
+        "hermes-agent": {
+          "status": "unverified",
+          "note": "마크다운과 agents/openai.yaml(Codex 메타데이터)만 있음 — 스크립트·훅·외부 URL 없음. 인접 영역은 다른 better-* 스킬에 위임."
+        }
+      },
+      "comparison": {
+        "status": "pending"
+      }
+    },
+    {
+      "id": "interface-review",
+      "skill": "interface-review",
+      "upstream": "https://github.com/jakubkrehel/skills",
+      "fork": "https://github.com/dEitY719/jakubkrehel-skills",
+      "branch": "main",
+      "sha": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "path": "skills/interface-review",
+      "license": "MIT",
+      "review": {
+        "status": "approved",
+        "reviewed_at": "2026-12-22",
+        "notes": "issue #36 검토: 해당 SHA 에서 LICENSE(MIT), SKILL.md name/경로, 링크, 실행 파일·훅·외부 URL 스캔. 셸 예시는 읽기 전용 git/gh 명령(fetch, 임시 worktree 포함)이고 checkout·stash 를 금지함. SKILL.md 는 열람, 보조 문서는 열람. 9개가 서로 위임하는 묶음이라 같은 SHA 로 고정. 하네스 실제 실행 호환성은 미검증."
+      },
+      "compat": {
+        "claude-code": {
+          "status": "unverified",
+          "note": "직접 호출 전용(frontmatter disable-model-invocation: true). better-interface 가 없으면 범위만 보고하고 중단. git 필요, PR 리뷰는 gh 필요."
+        },
+        "codex": {
+          "status": "unverified",
+          "note": "직접 호출 전용(agents/openai.yaml 의 allow_implicit_invocation: false). better-interface 가 없으면 범위만 보고하고 중단. git 필요, PR 리뷰는 gh 필요."
+        },
+        "opencode": {
+          "status": "unverified",
+          "note": "직접 호출 전용 설정이 적용될 것으로 보임: opencode 2.4.2 는 frontmatter disable-model-invocation 을 autoinvoke=false 로 읽어 모델용 스킬 목록에서 뺀다(번들 코드 확인, 실행 미검증). 이를 읽지 않는 버전에서는 자동 호출될 수 있음. better-interface 가 없으면 범위만 보고하고 중단. git 필요, PR 리뷰는 gh 필요."
+        },
+        "hermes-agent": {
+          "status": "unverified",
+          "note": "자동 호출될 수 있음: hermes-agent a6a705983d7 소스에 disable-model-invocation·allow_implicit_invocation 처리가 없음(코드 검색, 실행 미검증). 읽기 전용 리뷰라 설치함. better-interface 가 없으면 범위만 보고하고 중단. git 필요, PR 리뷰는 gh 필요."
+        }
+      },
+      "comparison": {
+        "status": "pending"
+      }
     }
   ]
 }

@@ -107,9 +107,27 @@ make install-one SKILL=xxx-design                                              #
 | taste | design-taste-frontend | [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) | [dEitY719/taste-skill](https://github.com/dEitY719/taste-skill) | `952435f` | MIT (© 2026 Leonxlnx) |
 | baseline-ui | baseline-ui | [ibelick/skills](https://github.com/ibelick/skills) | [dEitY719/ibelick-skills](https://github.com/dEitY719/ibelick-skills) | `d6b14c3` | MIT (© 2026 Julien Thibeaut) |
 | interface-design | interface-design | [Dammyjay93/interface-design](https://github.com/Dammyjay93/interface-design) | [dEitY719/interface-design](https://github.com/dEitY719/interface-design) | `2f9be32` | MIT (© 2026 Damola Akinleye) |
+| better-interface | better-interface | [jakubkrehel/skills](https://github.com/jakubkrehel/skills) | [dEitY719/jakubkrehel-skills](https://github.com/dEitY719/jakubkrehel-skills) | `2c72762` | MIT (© 2026 Jakub Krehel) |
+| better-accessibility | better-accessibility | [jakubkrehel/skills](https://github.com/jakubkrehel/skills) | [dEitY719/jakubkrehel-skills](https://github.com/dEitY719/jakubkrehel-skills) | `2c72762` | MIT (© 2026 Jakub Krehel) |
+| better-colors | better-colors | [jakubkrehel/skills](https://github.com/jakubkrehel/skills) | [dEitY719/jakubkrehel-skills](https://github.com/dEitY719/jakubkrehel-skills) | `2c72762` | MIT (© 2026 Jakub Krehel) |
+| better-layout | better-layout | [jakubkrehel/skills](https://github.com/jakubkrehel/skills) | [dEitY719/jakubkrehel-skills](https://github.com/dEitY719/jakubkrehel-skills) | `2c72762` | MIT (© 2026 Jakub Krehel) |
+| better-motion | better-motion | [jakubkrehel/skills](https://github.com/jakubkrehel/skills) | [dEitY719/jakubkrehel-skills](https://github.com/dEitY719/jakubkrehel-skills) | `2c72762` | MIT (© 2026 Jakub Krehel) |
+| better-typography | better-typography | [jakubkrehel/skills](https://github.com/jakubkrehel/skills) | [dEitY719/jakubkrehel-skills](https://github.com/dEitY719/jakubkrehel-skills) | `2c72762` | MIT (© 2026 Jakub Krehel) |
+| better-ui | better-ui | [jakubkrehel/skills](https://github.com/jakubkrehel/skills) | [dEitY719/jakubkrehel-skills](https://github.com/dEitY719/jakubkrehel-skills) | `2c72762` | MIT (© 2026 Jakub Krehel) |
+| better-writing | better-writing | [jakubkrehel/skills](https://github.com/jakubkrehel/skills) | [dEitY719/jakubkrehel-skills](https://github.com/dEitY719/jakubkrehel-skills) | `2c72762` | MIT (© 2026 Jakub Krehel) |
+| interface-review | interface-review | [jakubkrehel/skills](https://github.com/jakubkrehel/skills) | [dEitY719/jakubkrehel-skills](https://github.com/dEitY719/jakubkrehel-skills) | `2c72762` | MIT (© 2026 Jakub Krehel) |
 
 스킬 내용의 저작권은 각 원저작자에게 있다. 이 저장소는 스킬 파일을 포함하지 않는다.
 baseline-ui 는 ibelick/ui-skills 에서 ibelick/skills 로 이동했다 (ui-skills commit 96aadb4).
+
+**jakubkrehel/skills 의 9개는 서로 위임하는 한 묶음이다.** 묶음 설치 명령은 없으니 `make install` 로 전부 설치하거나 `make install-one` 을 9번 실행한다.
+일부만 설치하면:
+
+- `better-interface` 는 나머지 `better-*` 7개를 불러 종합 리뷰한다. 없는 스킬의 영역은 `Not reviewed` 로 빠진다.
+- `interface-review`(diff·PR 리뷰)는 `better-interface` 가 없으면 범위만 보고하고 중단한다.
+- 개별 `better-*` 는 단독으로 동작하지만 인접 영역을 다른 스킬에 맡긴다.
+
+SHA 를 갱신할 때도 9개를 함께 올린다. upstream 의 나머지 8개 스킬은 등록하지 않았다.
 
 ## 하네스별 사용법과 제한
 
@@ -122,6 +140,12 @@ baseline-ui 는 ibelick/ui-skills 에서 ibelick/skills 로 이동했다 (ui-ski
     다른 하네스에서는 자동 게이트가 돌지 않으니 `node <skill>/scripts/gate.mjs` 를 직접 실행해야 한다. Node 22+, Chrome/Edge/Chromium 필요.
   - interface-design: `/interface-design:design-review`, `/interface-design:design-deslop` 명령은 저장소의 플러그인 명령이라 설치되지 않는다. 스킬은 동등 작업을 인라인으로 하라고 안내한다.
   - baseline-ui: 명령·훅·스크립트 의존성 없음.
+  - jakubkrehel 묶음 9개: 훅·스크립트 없음. `interface-review` 는 git 이, PR 리뷰에는 `gh` 도 필요하다.
+- `interface-review` 는 직접 호출 전용이지만 하네스마다 적용이 다르다 (실행은 미검증):
+  - claude-code 는 `SKILL.md` 의 `disable-model-invocation`, codex 는 `agents/openai.yaml` 의 `allow_implicit_invocation: false` 를 따른다.
+  - opencode 2.4.2 는 `disable-model-invocation` 을 읽는다. 이를 읽지 않는 버전에서는 자동 호출될 수 있다.
+  - hermes-agent(a6a705983d7)는 두 설정을 모두 처리하지 않아 자동 호출될 수 있다. 읽기 전용 리뷰 스킬이다.
+- jakubkrehel 묶음은 `baseline-ui`, `interface-design` 과 영역이 겹쳐 자동 호출이 경합할 수 있다. 원하는 스킬을 이름으로 호출하면 된다.
 - 항목별 상세는 `skills.json` 의 `compat`, 설치 검증 기록은 [docs/compatibility.md](docs/compatibility.md).
 - 비교 기록 양식: [docs/comparison-template.md](docs/comparison-template.md).
 

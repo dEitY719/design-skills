@@ -20,6 +20,21 @@ test('repository skills.json is valid; the three initial entries exist and are a
   }
 });
 
+// The nine skills delegate to each other, so they must come from one reviewed fork commit.
+test('jakubkrehel bundle: nine approved entries pinned to the same fork and SHA', () => {
+  const { skills } = JSON.parse(readFileSync(join(ROOT, 'skills.json'), 'utf8'));
+  const names = ['better-accessibility', 'better-colors', 'better-interface', 'better-layout', 'better-motion',
+    'better-typography', 'better-ui', 'better-writing', 'interface-review'];
+  const bundle = skills.filter((e) => e.upstream === 'https://github.com/jakubkrehel/skills');
+  assert.deepEqual(bundle.map((e) => e.skill).sort(), names);
+  for (const e of bundle) {
+    assert.equal(e.id, e.skill);
+    assert.equal(e.path, `skills/${e.skill}`, e.id);
+    assert.equal(e.review.status, 'approved', e.id);
+  }
+  assert.equal(new Set(bundle.map((e) => `${e.fork}@${e.sha}`)).size, 1);
+});
+
 test('file:// URLs need DESIGN_SKILLS_ALLOW_FILE_URL=1', () => {
   delete process.env.DESIGN_SKILLS_ALLOW_FILE_URL;
   try {
