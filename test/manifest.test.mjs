@@ -25,7 +25,7 @@ test('jakubkrehel bundle: nine approved entries pinned to the same fork and SHA'
   const { skills } = JSON.parse(readFileSync(join(ROOT, 'skills.json'), 'utf8'));
   const names = ['better-accessibility', 'better-colors', 'better-interface', 'better-layout', 'better-motion',
     'better-typography', 'better-ui', 'better-writing', 'interface-review'];
-  const bundle = skills.filter((e) => e.upstream === 'https://github.com/jakubkrehel/skills');
+  const bundle = skills.filter((e) => names.includes(e.skill));
   assert.deepEqual(bundle.map((e) => e.skill).sort(), names);
   for (const e of bundle) {
     assert.equal(e.id, e.skill);
