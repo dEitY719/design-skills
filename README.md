@@ -127,7 +127,7 @@ baseline-ui 는 ibelick/ui-skills 에서 ibelick/skills 로 이동했다 (ui-ski
 - `interface-review`(diff·PR 리뷰)는 `better-interface` 가 없으면 범위만 보고하고 중단한다.
 - 개별 `better-*` 는 단독으로 동작하지만 인접 영역을 다른 스킬에 맡긴다.
 
-SHA 를 갱신할 때도 9개를 함께 올린다. upstream 의 나머지 8개 스킬은 등록하지 않았다.
+upstream 의 나머지 8개 스킬은 등록하지 않았다.
 
 ## 하네스별 사용법과 제한
 
@@ -141,10 +141,7 @@ SHA 를 갱신할 때도 9개를 함께 올린다. upstream 의 나머지 8개 �
   - interface-design: `/interface-design:design-review`, `/interface-design:design-deslop` 명령은 저장소의 플러그인 명령이라 설치되지 않는다. 스킬은 동등 작업을 인라인으로 하라고 안내한다.
   - baseline-ui: 명령·훅·스크립트 의존성 없음.
   - jakubkrehel 묶음 9개: 훅·스크립트 없음. `interface-review` 는 git 이, PR 리뷰에는 `gh` 도 필요하다.
-- `interface-review` 는 직접 호출 전용이지만 하네스마다 적용이 다르다 (실행은 미검증):
-  - claude-code 는 `SKILL.md` 의 `disable-model-invocation`, codex 는 `agents/openai.yaml` 의 `allow_implicit_invocation: false` 를 따른다.
-  - opencode 2.4.2 는 `disable-model-invocation` 을 읽는다. 이를 읽지 않는 버전에서는 자동 호출될 수 있다.
-  - hermes-agent(a6a705983d7)는 두 설정을 모두 처리하지 않아 자동 호출될 수 있다. 읽기 전용 리뷰 스킬이다.
+- `interface-review` 는 직접 호출 전용이지만 hermes-agent 와 `disable-model-invocation` 을 읽지 않는 opencode 버전에서는 자동 호출될 수 있다 (읽기 전용 리뷰 스킬, 실행은 미검증).
 - jakubkrehel 묶음은 `baseline-ui`, `interface-design` 과 영역이 겹쳐 자동 호출이 경합할 수 있다. 원하는 스킬을 이름으로 호출하면 된다.
 - 항목별 상세는 `skills.json` 의 `compat`, 설치 검증 기록은 [docs/compatibility.md](docs/compatibility.md).
 - 비교 기록 양식: [docs/comparison-template.md](docs/comparison-template.md).

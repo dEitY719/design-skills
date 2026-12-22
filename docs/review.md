@@ -27,7 +27,8 @@ fork 에 자체 변경을 넣지 않는다 (원본 수정 배포는 범위 밖).
 ## 3. SHA 갱신과 승인
 
 1. fork 에 새 SHA 가 있는지 확인: `git ls-remote https://github.com/dEitY719/<fork> <branch>`
-2. `skills.json` 항목 수정: `sha`, (필요 시) `path`, `license`, `compat`
+2. `skills.json` 항목 수정: `sha`, (필요 시) `path`, `license`, `compat`.
+   서로 위임하는 묶음(jakubkrehel 9개)은 함께 검토하고 같은 `sha` 로 올린다
 3. `review` 를 `{"status": "approved", "reviewed_at": "YYYY-MM-DD", "notes": "<검토 요약>"}` 로 변경
    (pending 항목 승인도 같은 방식)
 4. `make check` 통과 확인 → PR 로 리뷰 후 머지
